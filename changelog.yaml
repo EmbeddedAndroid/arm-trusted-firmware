@@ -609,6 +609,13 @@ subsections:
             deprecated:
               - shikra_evk
 
+          - title: Wildcat
+            scope: wildcat
+
+            subsections:
+              - title: Hamoa
+                scope: hamoa
+
       - title: Raspberry Pi
         scope: rpi
 
