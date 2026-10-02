@@ -181,3 +181,9 @@ int qti_sip_mem_assign(void *handle, uint32_t smc_cc,
 	*operation_ret = QTI_SIP_NOT_SUPPORTED;
 	return QTI_SIP_NOT_SUPPORTED;
 }
+
+int qti_sip_set_gpu_smmu_aperture(const u_register_t args[4])
+{
+	(void)args;
+	return QTI_SIP_NOT_SUPPORTED;
+}

@@ -14,6 +14,7 @@
 #include <context.h>
 #include <drivers/qti/accesscontrol/accesscontrol.h>
 #include <lib/coreboot.h>
+#include <lib/mmio.h>
 #include <lib/utils_def.h>
 #include <lib/xlat_tables/xlat_tables_v2.h>
 #include <smccc_helpers.h>
@@ -66,6 +67,10 @@ bool qti_sip_is_available(u_register_t smc_fid, bool caller_secure)
 	case QTI_SIP_SVC_SECURE_IO_WRITE_ID:
 	case QTI_SIP_SVC_MEM_ASSIGN_ID:
 		return !caller_secure;
+#ifdef QTI_GPU_SMMU_CB_BASE
+	case QTI_SIP_SVC_CP_SMMU_APERTURE_ID:
+		return !caller_secure;
+#endif
 	default:
 		return false;
 	}
@@ -367,4 +372,37 @@ int qti_sip_get_subsystem_debug_options(u_register_t x1,
 	(void)response1;
 	(void)response2;
 	return QTI_SIP_NOT_SUPPORTED;
+}
+
+/*
+ * Each argument holds two requests, from the low byte up: context bank,
+ * aperture, context bank, aperture. Requests out of range are skipped,
+ * which is how the caller leaves a slot unused (0xff).
+ */
+int qti_sip_set_gpu_smmu_aperture(const u_register_t args[4])
+{
+#ifdef QTI_GPU_SMMU_CB_BASE
+	unsigned int i, shift, cb, reg;
+	uintptr_t cb_addr;
+
+	for (i = 0U; i < 4U; i++) {
+		for (shift = 0U; shift < 32U; shift += 16U) {
+			cb = (args[i] >> shift) & 0xffU;
+			reg = (args[i] >> (shift + 8U)) & 0xffU;
+			if ((cb >= QTI_GPU_SMMU_NUM_CB) ||
+			    (reg >= ARRAY_SIZE(qti_gpu_smmu_aperture_regs))) {
+				continue;
+			}
+			/* The aperture takes the offset in the GPU's 1 MiB window. */
+			cb_addr = QTI_GPU_SMMU_CB_BASE + cb * QTI_GPU_SMMU_CB_SIZE;
+			mmio_write_32(qti_gpu_smmu_aperture_regs[reg],
+				      cb_addr & 0xfffffU);
+		}
+	}
+
+	return QTI_SIP_SUCCESS;
+#else
+	(void)args;
+	return QTI_SIP_NOT_SUPPORTED;
+#endif
 }
