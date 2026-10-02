@@ -72,6 +72,34 @@ signing. An OEM test signature from `qtestsign
 <https://github.com/msm8916-mainline/qtestsign>`__ is not accepted for BL2.
 The ``fip.elf`` is signed with qtestsign.
 
+Trusted board boot
+------------------
+
+With ``TRUSTED_BOARD_BOOT=1``, BL2 authenticates BL31, BL32 and BL33 with
+the TBBR chain of trust (:ref:`Trusted Board Boot`) once it has copied each
+of them to its destination. BL2 holds the SHA-256 hash of the public part of
+``ROT_KEY``, so the QTI signature that XBL checks on BL2 anchors the chain,
+and the FIP carries the certificates. There are no non-volatile counters:
+the certificates must carry counter 0.
+
+With mbed TLS, only the code and data of BL2 fit in the IMEM TZ window. Its
+stacks, bss and translation tables go to ``0x60000000`` instead
+(``SEPARATE_BL2_NOLOAD_REGION``), the first MiB of the DDR that XBL_SEC
+keeps secure-only; BL2 zeroes and maps them itself. XBL refuses a TZ image
+with a segment outside IMEM and pIMEM, even one without data, so the build
+also writes ``bl2_tz.elf``, which is ``bl2.elf`` without that segment. Sign
+``bl2_tz.elf`` instead of ``bl2.elf``. ::
+
+	$ make CROSS_COMPILE=aarch64-none-elf- PLAT=uno_q SPD=opteed \
+	    TRUSTED_BOARD_BOOT=1 GENERATE_COT=1 KEY_ALG=ecdsa \
+	    MBEDTLS_DIR=<path-to-mbedtls> ROT_KEY=<rot-key.pem> \
+	    BL32=<path-to-optee-bin> BL33=<path-to-u-boot-bin> fip all
+
+.. warning::
+   ``bl2_tz.elf`` works around XBL. XBL should accept BL2's NOLOAD segment
+   in secure DDR in the future, so that ``bl2.elf`` can be signed as is and
+   this step can go away.
+
 Build options
 -------------
 
