@@ -54,7 +54,7 @@ int qti_ns_va_to_pa(uintptr_t va, unsigned int client_mode, uintptr_t *pa_out)
 
 struct console_ringbuf *plat_qti_get_bl31_ringbuf(void)
 {
-#if defined(TFA_IMEM_BASE)
+#if defined(TFA_BL31_RING_BUFFER_IN_TZ_IMEM_BASE)
 	return (struct console_ringbuf *)TFA_BL31_RING_BUFFER_IN_TZ_IMEM_BASE;
 #else
 	static struct console_ringbuf qti_bl31_ringbuf;
