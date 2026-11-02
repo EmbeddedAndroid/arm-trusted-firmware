@@ -33,6 +33,10 @@
 #define PLATFORMINFO_SMEM_SIZE_V14 \
 	(offsetof(struct platforminfo_smem, disabled_features_array_offset) + sizeof(uint32_t))
 
+#define PLATFORMINFO_FORMAT_VER_21	21U	/* partial_features_array_offset */
+#define PLATFORMINFO_SMEM_SIZE_V21 \
+	(offsetof(struct platforminfo_smem, partial_features_array_offset) + sizeof(uint32_t))
+
 #define PLATFORMINFO_FORMAT_VER_23	23U	/* part_instances_offset, num_part_instances */
 #define PLATFORMINFO_SMEM_SIZE_V23 \
 	(offsetof(struct platforminfo_smem, num_part_instances) + sizeof(uint32_t))

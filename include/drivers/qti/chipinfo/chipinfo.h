@@ -1150,4 +1150,11 @@ enum chipinfo_result qti_chipinfo_init(void);
  */
 bool chipinfo_is_part_disabled(enum chipinfo_part part, uint32_t part_idx);
 
+/*
+ * Mask of the fused-off components of @part (bit n = component n), from the
+ * SMEM partial-features array (format >= 21); before format 21 the
+ * disabled-features entry of @part. Returns 0 (all present) when unknown.
+ */
+uint32_t chipinfo_get_partial_features(enum chipinfo_part part);
+
 #endif /* CHIPINFO_H */
