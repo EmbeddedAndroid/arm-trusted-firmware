@@ -84,6 +84,35 @@ bool chipinfo_is_part_disabled(enum chipinfo_part part, uint32_t part_idx)
 	return false;
 }
 
+/* Read at call time so that platforms that never ask keep their init path. */
+uint32_t chipinfo_get_partial_features(enum chipinfo_part part)
+{
+	struct platforminfo_smem *smem;
+	size_t size;
+
+	if (!chipinfo_ctxt.initialized ||
+	    (part == CHIPINFO_PART_UNKNOWN) ||
+	    ((uint32_t)part >= CHIPINFO_NUM_PARTS)) {
+		return 0U;
+	}
+
+	if ((qti_smem_lookup(QTI_SMEM_HOST_COMMON, SMEM_HW_SW_BUILD_ID,
+			     QTI_SMEM_FLAG_NONE, (void **)&smem, &size) != 0) ||
+	    (smem->format < PLATFORMINFO_FORMAT_VER_21) ||
+	    (size < PLATFORMINFO_SMEM_SIZE_V21)) {
+		return chipinfo_ctxt.part_state[part];
+	}
+
+	if (((uint32_t)part >= smem->num_parts) ||
+	    !smem_region_fits(size, smem->partial_features_array_offset,
+			      (uint32_t)part + 1U, sizeof(uint32_t))) {
+		return 0U;
+	}
+
+	return ((const uint32_t *)((uintptr_t)smem +
+				   smem->partial_features_array_offset))[part];
+}
+
 enum chipinfo_result qti_chipinfo_init(void)
 {
 	struct platforminfo_smem *smem;
