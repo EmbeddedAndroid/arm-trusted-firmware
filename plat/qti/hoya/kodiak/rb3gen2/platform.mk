@@ -120,6 +120,7 @@ BL31_SOURCES	+=	$(PLAT_PATH)/hoya/common/hoya_pm.c			\
 			plat/qti/hoya/qtiseclib/src/qtiseclib_interface_stub.c	\
 			drivers/qti/sec_core/sec_core.c				\
 			drivers/qti/sec_core/${CHIPSET}/sec_core_cfg.c		\
+			$(PLAT_PATH)/common/src/qti_qtimer_platform.c	\
 			drivers/qti/qtimer/qtimer.c
 else
 $(eval $(call add_define,QTISECLIB_PATH))
