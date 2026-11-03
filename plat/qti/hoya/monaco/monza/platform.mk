@@ -77,6 +77,11 @@ BL2_SOURCES		+=	drivers/io/io_fip.c					\
 				$(PLAT_PATH)/common/src/qti_io_storage.c
 
 include drivers/arm/gic/v3/gicv3.mk
+QTI_WATCHDOG_ENABLE := 1
+QTI_WDOG_DEFS := hoya
+QTI_WDOG_VARIANT := apsslegacywdog
+QTI_WDOG_PLATFORM_SRC := $(PLAT_PATH)/hoya/common/src/qti_watchdog_platform.c
+
 BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/delay_timer/delay_timer.c			\
 				plat/common/plat_gicv3.c				\
@@ -99,8 +104,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/sec_core/sec_core.c				\
 				drivers/qti/sec_core/${CHIPSET}/sec_core_cfg.c		\
-				drivers/qti/qtimer/qtimer.c				\
-				drivers/qti/watchdog/watchdog.c
+				drivers/qti/qtimer/qtimer.c
 
 include drivers/qti/smem/smem.mk
 include drivers/qti/chipinfo/chipinfo.mk
@@ -114,3 +118,5 @@ QTI_CLOCK_RAIL_VOTE			:=	1
 include drivers/qti/pwr_utils/pwr_utils.mk
 include drivers/qti/rpmh/rpmh.mk
 include drivers/qti/clock/clock.mk
+
+include drivers/qti/watchdog/watchdog.mk
