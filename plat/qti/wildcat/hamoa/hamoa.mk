@@ -122,3 +122,4 @@ include drivers/qti/clock/clock.mk
 # XBL starts CPUCP.
 CPUCP_START		:=	none
 include drivers/qti/cpucp/cpucp.mk
+include drivers/qti/smmu/smmu.mk
