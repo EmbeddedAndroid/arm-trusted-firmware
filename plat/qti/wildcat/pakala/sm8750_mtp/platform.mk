@@ -110,6 +110,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_ncc_cpu_on.c	\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_ncc_pm.c	\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/pakala_bl31_setup.c	\
+				$(PLAT_PATH)/wildcat/${CHIPSET}/src/pakala_pdp.c	\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer.c				\
 				drivers/qti/sec_core/sec_core_ncc.c			\
