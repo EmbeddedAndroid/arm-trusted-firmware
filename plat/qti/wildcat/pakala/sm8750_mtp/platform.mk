@@ -18,6 +18,12 @@ USE_COHERENT_MEM			:=	0
 WARMBOOT_ENABLE_DCACHE_EARLY		:=	1
 HW_ASSISTED_COHERENCY			:=	1
 
+# 1: keep secure watchdog, thermal and PMIC RESIN resets on the debug path
+# XBL leaves them on, so that they end in RAM dump mode instead of a reboot.
+QTI_RAMDUMP				?=	0
+$(eval $(call assert_boolean,QTI_RAMDUMP))
+$(eval $(call add_define,QTI_RAMDUMP))
+
 # Enable PSCI v1.0 extended state ID format
 PSCI_EXTENDED_STATE_ID			:=	1
 ARM_RECOM_STATE_ID_ENC			:=	1
