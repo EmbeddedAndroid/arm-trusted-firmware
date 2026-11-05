@@ -622,6 +622,9 @@ subsections:
               - title: Hamoa
                 scope: hamoa
 
+              - title: Purwa
+                scope: purwa
+
       - title: Raspberry Pi
         scope: rpi
 
