@@ -1,0 +1,44 @@
+/*
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Clock configuration data for hamoa (X1E80100).
+ */
+
+#include <drivers/qti/clock/clock.h>
+#include <drivers/qti/clock/clock_cfg.h>
+
+#define GCC_GPU_CFG_AHB_CBCR			0x00171004U
+#define GPU_CC_TZ_VOTE_GPU_SMMU_CLK		0x03d95000U
+#define GPU_CC_TZ_VOTE_GPU_SMMU_GDS		0x03d95004U
+#define GPU_CC_TZ_VOTE_HUB_CX_INT_CLK		0x03d95008U
+#define GPU_CC_TZ_VOTE_CX_GMU_CLK		0x03d9500cU
+
+static struct clock_group clock_groups[CLOCK_GROUP_TOTAL] = {
+	/*
+	 * GPU CX for the GPU SMMU setup, voted through its TZ votes: the GPU
+	 * config interface, CX, then the GPU SMMU, hub and CX GMU clock votes.
+	 * The TZ vote registers have the CBCR CLK_ENABLE and CLK_OFF fields.
+	 */
+	[CLOCK_GROUP_GPU_SMMU] = {
+		.access_clks = (struct clock_desc[]) {
+			{ GCC_GPU_CFG_AHB_CBCR },
+			{ 0 }
+		},
+		.pwr_domains = (struct clock_power_domain_desc[]) {
+			{ GPU_CC_TZ_VOTE_GPU_SMMU_GDS, .poll_pwr_on = true },
+			{ 0 }
+		},
+		.clks = (struct clock_desc[]) {
+			{ GPU_CC_TZ_VOTE_GPU_SMMU_CLK },
+			{ GPU_CC_TZ_VOTE_HUB_CX_INT_CLK },
+			{ GPU_CC_TZ_VOTE_CX_GMU_CLK },
+			{ 0 }
+		},
+	},
+};
+
+struct clock_config clock_cfg = {
+	.clock_groups = clock_groups,
+};
