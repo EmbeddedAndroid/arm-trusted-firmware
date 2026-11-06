@@ -619,6 +619,9 @@ subsections:
             scope: wildcat
 
             subsections:
+              - title: Glymur
+                scope: glymur
+
               - title: Hamoa
                 scope: hamoa
 
