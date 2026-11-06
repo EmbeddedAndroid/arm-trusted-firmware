@@ -26,9 +26,11 @@ void cpucp_clkdom_init(void);
 void qti_cpucp_init(void);
 
 /*
- * Ask a CPUCP that powers the cores itself (CPUCP_SCMI_PD_MPIDR in the
- * chipset's cpucp_hwio.h) to power the core with affinity @mpidr on or off.
- * Returns the SCMI status.
+ * Ask a CPUCP that powers the cores itself to power the core with affinity
+ * @mpidr on or off. The chipset's cpucp_hwio.h says how its firmware
+ * addresses the core: by MPIDR (CPUCP_SCMI_PD_MPIDR) or by the SCMI domain
+ * id (cluster << 8) | core (CPUCP_SCMI_PD_DOMAIN_ID). Returns the SCMI
+ * status.
  */
 int cpucp_core_power_set(u_register_t mpidr, bool power_on);
 
