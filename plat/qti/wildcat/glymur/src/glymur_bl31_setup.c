@@ -15,6 +15,12 @@
 #include <platform_def.h>
 #include <qti_plat.h>
 
+/* Resets the AOSS halts the SoC on for the debug image instead. */
+#define AOSS_CC_RESET_DEBUG_ENABLE	0x0c2f0000U
+#define SECURE_WDOG_RESET_DEBUG_EN	BIT_32(6)
+#define MSM_TSENSE_RESET_DEBUG_EN	BIT_32(5)
+#define PMIC_RESIN_RESET_DEBUG_EN	BIT_32(4)
+
 /*
  * APSS INTU SPI types: one bit per SPI from SPI 0. The INTU resets with every
  * SPI typed level (bit set), and the GIC sees an edge interrupt as a level
@@ -51,4 +57,14 @@ void plat_qti_bl31_setup_post(void)
 	glymur_cpucp_sysini_sync();
 	glymur_ncc_lpm_off();
 	intu_init();
+
+#if !QTI_RAMDUMP
+	/*
+	 * XBL leaves these resets on the debug path, which ends in RAM dump
+	 * mode instead of a reboot.
+	 */
+	mmio_clrbits_32(AOSS_CC_RESET_DEBUG_ENABLE,
+			SECURE_WDOG_RESET_DEBUG_EN | MSM_TSENSE_RESET_DEBUG_EN |
+			PMIC_RESIN_RESET_DEBUG_EN);
+#endif
 }
