@@ -57,6 +57,10 @@ Status
   the domain is idle.
 - BL31 sets the edge-triggered SPIs in the APSS interrupt type unit, which
   resets to level for all.
+- BL31 maps GPII 0 to 5 of QUPv3 0, 1 and 2 (the channels of the OS GPI DMA
+  controllers) in each QUP's VMIDMT to the OS VMIDs; the boot firmware maps
+  only the other subsystems' GPIIs, and an unmatched GPII emits a stream id
+  the OS SMMU does not know.
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMK8850 PON over
   the PMIC arbiter v8.
 - BL31 services the secure APSS watchdog, which XBL leaves running.
