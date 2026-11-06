@@ -116,6 +116,9 @@ static void qti_cpu_power_on_finish(const psci_power_state_t *target_state)
 	    (const uint8_t *)target_state->pwr_domain_state;
 
 	plat_qti_pwr_domain_on_finish(plat_my_core_pos(), pwr_states);
+#ifdef PLAT_NCC_RVBAR_OWN_CLUSTER
+	qti_sec_core_remap_own_cluster();
+#endif
 }
 
 static void qti_cpu_standby(plat_local_state_t cpu_state)
