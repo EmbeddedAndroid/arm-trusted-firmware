@@ -85,6 +85,13 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
  */
 const unsigned int *plat_qti_pm_idle_states(void);
 
+/*
+ * Translates the field of power level lvl of an idle State ID into the local
+ * power state of that level, where the platform defines QTI_PLAT_LOCAL_STATE:
+ * for State IDs that name hardware modes rather than PSCI local states.
+ */
+unsigned int plat_qti_local_state(unsigned int lvl, unsigned int id);
+
 typedef struct chip_id_info {
 	uint16_t jtag_id;
 	uint16_t chipinfo_id;
