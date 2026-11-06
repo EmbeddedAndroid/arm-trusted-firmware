@@ -625,6 +625,9 @@ subsections:
               - title: Hamoa
                 scope: hamoa
 
+              - title: Mahua
+                scope: mahua
+
       - title: Raspberry Pi
         scope: rpi
 
