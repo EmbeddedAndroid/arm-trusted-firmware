@@ -6,10 +6,10 @@ Qualcomm Platforms
    :caption: Contents
 
    chrome
-   msm8916
-   rb3gen2
    lemans_evk
    monza
+   msm8916
+   rb3gen2
    uno_q
 
 --------------
