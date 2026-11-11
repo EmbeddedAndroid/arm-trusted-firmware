@@ -1,0 +1,221 @@
+/*
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+#include <stdint.h>
+
+#include <arch_helpers.h>
+#include <bl31/bl31.h>
+#include <common/debug.h>
+#include <drivers/arm/gicv3.h>
+#include <drivers/delay_timer.h>
+#include <lib/cassert.h>
+#include <lib/mmio.h>
+#include <lib/psci/psci.h>
+#include <lib/spinlock.h>
+#include <lib/utils_def.h>
+#include <plat/common/platform.h>
+
+#include <platform_def.h>
+#include <qti_plat.h>
+
+#define NCC_RVBAR				0x328U
+
+/*
+ * CPUCP secure SCMI channel (shared memory transport, 1 KB), rung through
+ * the OSM_IPC bit of the APSS TZ IPC register. The CPUCP firmware places
+ * the channel, so a CPUCP firmware with another layout needs this address
+ * changed. CPUCP powers a core up on a power domain POWER_STATE_SET for
+ * domain (cluster << 8) | core, state ON (0); the core then fetches from
+ * its cluster's NCC_RVBAR.
+ */
+#define CPUCP_SCMI_SEC_CH			0x18b32c00U
+#define CPUCP_SCMI_CH_SIZE			0x400U
+#define CPUCP_SCMI_CH_STATUS			0x4U
+#define CPUCP_SCMI_CH_STATUS_FREE		BIT_32(0)
+#define CPUCP_SCMI_CH_STATUS_ERROR		BIT_32(1)
+#define CPUCP_SCMI_CH_FLAGS			0x10U
+#define CPUCP_SCMI_CH_LEN			0x14U
+#define CPUCP_SCMI_CH_HDR			0x18U
+#define CPUCP_SCMI_CH_PAYLOAD			0x1cU
+#define CPUCP_DOORBELL				0x17960008U
+#define CPUCP_DOORBELL_OSM_IPC			BIT_32(28)
+#define CPUCP_SCMI_TIMEOUT_US			10000U
+#define SCMI_PWR_DMN_PROTO_ID			0x11U
+#define SCMI_PWR_STATE_SET_MSG			0x4U
+#define SCMI_PWR_STATE_ON			0x0U
+
+/* BL31 reaches the channel only through the device mapping. */
+CASSERT((CPUCP_SCMI_SEC_CH >= QTI_DEVICE_BASE) &&
+	(CPUCP_SCMI_SEC_CH + CPUCP_SCMI_CH_SIZE <=
+	 QTI_DEVICE_BASE + QTI_DEVICE_SIZE), assert_cpucp_scmi_ch_mapped);
+
+static spinlock_t cpucp_lock;
+
+/*
+ * Per core: started is set once the core has run (it is only written and
+ * read by CPU_ON callers, with caches on); release is set by CPU_ON for a
+ * core parked by CPU_OFF and read by that core with its MMU off.
+ */
+struct hawi_cpu_slot {
+	uint32_t started;
+	uint32_t release;
+} __aligned(CACHE_WRITEBACK_GRANULE);
+
+static struct hawi_cpu_slot hawi_cpu[PLATFORM_CORE_COUNT];
+
+static int cpucp_core_on(unsigned int cluster, unsigned int core)
+{
+	uintptr_t ch = CPUCP_SCMI_SEC_CH;
+	uint64_t timeout;
+	uint32_t sts;
+	int ret = PSCI_E_INTERN_FAIL;
+
+	spin_lock(&cpucp_lock);
+	if ((mmio_read_32(ch + CPUCP_SCMI_CH_STATUS) &
+	     CPUCP_SCMI_CH_STATUS_FREE) == 0U) {
+		goto out;
+	}
+
+	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD, 0U);
+	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD + 4U, (cluster << 8) | core);
+	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD + 8U, SCMI_PWR_STATE_ON);
+	mmio_write_32(ch + CPUCP_SCMI_CH_HDR,
+		      SCMI_PWR_STATE_SET_MSG | (SCMI_PWR_DMN_PROTO_ID << 10));
+	mmio_write_32(ch + CPUCP_SCMI_CH_LEN, 16U);
+	mmio_write_32(ch + CPUCP_SCMI_CH_FLAGS, 0U);
+	mmio_write_32(ch + CPUCP_SCMI_CH_STATUS, 0U);
+	dsbsy();
+	mmio_write_32(CPUCP_DOORBELL, CPUCP_DOORBELL_OSM_IPC);
+
+	timeout = timeout_init_us(CPUCP_SCMI_TIMEOUT_US);
+	do {
+		sts = mmio_read_32(ch + CPUCP_SCMI_CH_STATUS);
+		if ((sts & CPUCP_SCMI_CH_STATUS_FREE) != 0U) {
+			break;
+		}
+	} while (!timeout_elapsed(timeout));
+
+	if (((sts & CPUCP_SCMI_CH_STATUS_FREE) != 0U) &&
+	    ((sts & CPUCP_SCMI_CH_STATUS_ERROR) == 0U) &&
+	    (mmio_read_32(ch + CPUCP_SCMI_CH_PAYLOAD) == 0U)) {
+		ret = PSCI_E_SUCCESS;
+	}
+out:
+	spin_unlock(&cpucp_lock);
+
+	if (ret != PSCI_E_SUCCESS) {
+		ERROR("CPUCP: core %u power up failed, status 0x%x\n", core,
+		      mmio_read_32(ch + CPUCP_SCMI_CH_STATUS));
+	}
+
+	return ret;
+}
+
+int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
+{
+	hawi_cpu[plat_my_core_pos()].started = 1U;
+
+	mmio_write_64(PLAT_NCC_ARCH_BASE + NCC_RVBAR, (uint64_t)warmboot_entry);
+	dsbsy();
+
+	return PSCI_E_SUCCESS;
+}
+
+int plat_qti_pwr_domain_on(u_register_t mpidr, int core_pos)
+{
+	unsigned int core = (unsigned int)MPIDR_AFFLVL1_VAL(mpidr);
+	unsigned int cluster = (unsigned int)MPIDR_AFFLVL2_VAL(mpidr);
+	int ret;
+
+	if ((cluster >= PLAT_CLUSTER_COUNT) ||
+	    (core >= PLAT_CORE_COUNT_PER_CLUSTER)) {
+		return PSCI_E_INVALID_PARAMS;
+	}
+
+	/*
+	 * gicv3_cpuif_enable() on the new core polls GICR_WAKER.ChildrenAsleep,
+	 * which never clears while its redistributor is powered down.
+	 */
+	gicv3_rdistif_on((unsigned int)core_pos);
+
+	/* CPUCP starts a core once; a core parked by CPU_OFF is released. */
+	if (hawi_cpu[core_pos].started != 0U) {
+		hawi_cpu[core_pos].release = 1U;
+		flush_dcache_range((uintptr_t)&hawi_cpu[core_pos],
+				   sizeof(hawi_cpu[core_pos]));
+		dsbsy();
+		sev();
+		return PSCI_E_SUCCESS;
+	}
+
+	ret = cpucp_core_on(cluster, core);
+	if (ret == PSCI_E_SUCCESS) {
+		hawi_cpu[core_pos].started = 1U;
+	}
+
+	return ret;
+}
+
+void plat_qti_pwr_domain_on_finish(int core_pos, const uint8_t *states)
+{
+	(void)core_pos;
+	(void)states;
+
+	plat_qti_gic_pcpu_init();
+}
+
+const unsigned int *plat_qti_pm_idle_states(void)
+{
+	static const unsigned int idle_states[] = {
+		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_STB,
+				       PSTATE_TYPE_STANDBY),
+		0,
+	};
+
+	return idle_states;
+}
+
+void plat_qti_pwr_domain_off(const uint8_t *states)
+{
+	(void)states;
+}
+
+/*
+ * CPU_OFF parks the core in BL31 rather than powering it down: PSCI has
+ * already disabled its GIC CPU interface and, with hardware assisted
+ * coherency, leaves its caches to the hardware. It waits with the MMU off
+ * for CPU_ON to release it and then takes the warm boot path as if it had
+ * been powered up. The release flag is read and cleared with the data
+ * cache off, so the releasing core cleans it to the PoC.
+ */
+void __dead2 plat_qti_cpu_park(const psci_power_state_t *target_state)
+{
+	struct hawi_cpu_slot *slot = &hawi_cpu[plat_my_core_pos()];
+
+	(void)target_state;
+
+	disable_mmu_icache_el3();
+	while (mmio_read_32((uintptr_t)&slot->release) == 0U) {
+		wfe();
+	}
+	mmio_write_32((uintptr_t)&slot->release, 0U);
+	dsbsy();
+
+	bl31_warm_entrypoint();
+	panic();
+}
+
+void plat_qti_pwr_domain_suspend(const uint8_t *states)
+{
+	(void)states;
+}
+
+void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)
+{
+	(void)states;
+
+	plat_qti_gic_pcpu_init();
+}

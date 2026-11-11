@@ -6,6 +6,7 @@ Qualcomm Platforms
    :caption: Contents
 
    chrome
+   hawi
    lemans_evk
    monza
    msm8916

@@ -600,6 +600,9 @@ subsections:
               - title: Hamoa
                 scope: hamoa
 
+              - title: Hawi
+                scope: hawi
+
       - title: Raspberry Pi
         scope: rpi
 
