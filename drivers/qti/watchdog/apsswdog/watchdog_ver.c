@@ -38,8 +38,10 @@ void qti_watchdog_disable(void)
 
 void qti_watchdog_configure(uint32_t bark, uint32_t bite)
 {
+#ifdef WDOG_SECURE_ADDR
 	/* Clear security ownership before programming the watchdog. */
 	mmio_write_32(WDOG_SECURE_ADDR, 0);
+#endif
 
 	qti_watchdog_disable();
 
@@ -49,7 +51,9 @@ void qti_watchdog_configure(uint32_t bark, uint32_t bite)
 
 void qti_watchdog_prepare_for_start(void)
 {
+#ifdef WDOG_BITE_INT0_CONFIG_ADDR
 	mmio_clrbits_32(WDOG_BITE_INT0_CONFIG_ADDR, WDOG_BITE_INT_SEL);
+#endif
 }
 
 void qti_watchdog_reset(void)
