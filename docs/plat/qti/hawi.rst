@@ -58,6 +58,12 @@ Steps to build TF-A BL2 and the FIP payload::
         $ make CROSS_COMPILE=aarch64-none-elf- PLAT=hawi SPD=opteed \
             BL32=<path-to-optee-bin> BL33=<path-to-os-bootloader-bin> fip all
 
+For FF-A with OP-TEE as the S-EL1 SPMC, build with ``SPD=spmd
+SPMD_SPM_AT_SEL2=0`` and OP-TEE with ``CFG_CORE_SEL1_SPMC=y``. The FIP then
+also carries the SPMC core manifest, built from BL32_BASE and BL32_SIZE,
+which BL2 loads at 0xd8300000, right after BL31, for the SPMD. The normal
+world then finds OP-TEE over FF-A, without an OP-TEE device tree node.
+
 bl2.elf has to be signed for the ``bl31`` partition as the BL31 image, with
 QTI signing involved, as XBL authenticates it even with secure boot
 disabled. The FIP goes into the ``uefi`` partition as an ELF

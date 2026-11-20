@@ -111,6 +111,14 @@
 #define BL31_SIZE				0x00100000
 #define BL31_LIMIT				(BL31_BASE + BL31_SIZE)
 
+/*
+ * With SPD=spmd, BL2 loads the SPMC core manifest (TOS_FW_CONFIG) into the
+ * unused stock secure OS region right after BL31, which BL31 does not map,
+ * so that the SPMD can map the manifest page while it parses it.
+ */
+#define TOS_FW_CONFIG_BASE			BL31_LIMIT
+#define TOS_FW_CONFIG_SIZE			0x00002000
+
 #define BL32_BASE				0xd8800000
 #define BL32_SIZE				0x02000000
 #define BL32_LIMIT				(BL32_BASE + BL32_SIZE)
