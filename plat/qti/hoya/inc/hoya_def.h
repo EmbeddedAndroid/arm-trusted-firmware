@@ -97,13 +97,23 @@
 #define PLAT_PDC_COUNT			1
 #define PLAT_RSC_COUNT			1
 
-/* There is one top-level FCM cluster */
+/*
+ * One FCM cluster of eight cores, unless the chipset describes two clusters
+ * of four (PLAT_CLUSTER_COUNT 2).
+ */
+#ifndef PLAT_CLUSTER_COUNT
 #define PLAT_CLUSTER_COUNT		1
+#endif
 
-/* No. of cores in the FCM cluster */
+#if PLAT_CLUSTER_COUNT > 1
+#define PLAT_CLUSTER0_CORE_COUNT	4
+#define PLAT_CLUSTER1_CORE_COUNT	4
+#define PLATFORM_CORE_COUNT		(PLAT_CLUSTER0_CORE_COUNT + \
+					 PLAT_CLUSTER1_CORE_COUNT)
+#else
 #define PLAT_CLUSTER0_CORE_COUNT	8
-
 #define PLATFORM_CORE_COUNT		(PLAT_CLUSTER0_CORE_COUNT)
+#endif
 
 #define PLAT_NUM_PWR_DOMAINS		(PLAT_PDC_COUNT + \
 					 PLAT_RSC_COUNT + \
