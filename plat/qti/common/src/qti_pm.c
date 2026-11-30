@@ -21,9 +21,12 @@
 #define QTI_LOCAL_PSTATE_MASK		((1 << QTI_LOCAL_PSTATE_WIDTH) - 1)
 
 #if PSCI_OS_INIT_MODE
+#ifndef QTI_LAST_AT_PLVL_SHIFT
+#define QTI_LAST_AT_PLVL_SHIFT		(QTI_LOCAL_PSTATE_WIDTH *	\
+					 (PLAT_MAX_PWR_LVL + 1))
+#endif
 #define QTI_LAST_AT_PLVL_MASK		(QTI_LOCAL_PSTATE_MASK <<	\
-					 (QTI_LOCAL_PSTATE_WIDTH *	\
-					  (PLAT_MAX_PWR_LVL + 1)))
+					 QTI_LAST_AT_PLVL_SHIFT)
 #endif
 
 /*******************************************************************************
@@ -59,8 +62,11 @@ int qti_validate_power_state(unsigned int power_state,
 	if (!idle_states[i])
 		return PSCI_E_INVALID_PARAMS;
 
-	i = 0;
 	state_id = psci_get_pstate_id(power_state);
+#if PSCI_OS_INIT_MODE
+	req_state->last_at_pwrlvl = (state_id >> QTI_LAST_AT_PLVL_SHIFT) &
+				    QTI_LOCAL_PSTATE_MASK;
+#endif
 
 	/* Parse the State ID and populate the state info parameter */
 	for (i = QTI_PWR_LVL0; i <= PLAT_MAX_PWR_LVL; i++) {
@@ -68,9 +74,6 @@ int qti_validate_power_state(unsigned int power_state,
 		    QTI_LOCAL_PSTATE_MASK;
 		state_id >>= QTI_LOCAL_PSTATE_WIDTH;
 	}
-#if PSCI_OS_INIT_MODE
-	req_state->last_at_pwrlvl = state_id & QTI_LOCAL_PSTATE_MASK;
-#endif
 
 	return PSCI_E_SUCCESS;
 }
