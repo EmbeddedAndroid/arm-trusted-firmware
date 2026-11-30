@@ -16,6 +16,8 @@
 #include <lib/el3_runtime/cpu_data.h>
 #include <lib/xlat_tables/xlat_tables_v2.h>
 
+#include <platform_def.h>
+
 int qti_mmap_add_dynamic_region(uintptr_t base_pa, size_t size,
 				unsigned int attr);
 int qti_mmap_remove_dynamic_region(uintptr_t base_va, size_t size);
@@ -61,6 +63,15 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
  * users of these macros must include <lib/psci/psci.h> for the PSTATE_* shifts.
  */
 #define QTI_LOCAL_PSTATE_WIDTH		4
+
+/*
+ * State ID bit of the OS-initiated last power level: right above the local
+ * states unless the platform places it elsewhere.
+ */
+#ifndef QTI_LAST_AT_PLVL_SHIFT
+#define QTI_LAST_AT_PLVL_SHIFT		(QTI_LOCAL_PSTATE_WIDTH *	\
+					 (PLAT_MAX_PWR_LVL + 1))
+#endif
 
 /* Make composite power state parameter till level 0 */
 #define qti_make_pwrstate_lvl0(lvl0_state, type) \
