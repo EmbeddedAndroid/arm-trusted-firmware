@@ -106,6 +106,7 @@ include drivers/qti/cmd_db/cmd_db.mk
 include drivers/qti/cpucp/cpucp.mk
 include drivers/qti/smmu/smmu.mk
 
+include drivers/qti/pcu/pcu.mk
 include drivers/qti/pdc/pdc.mk
 
 QTI_CLOCK_RAIL_VOTE			:=	1

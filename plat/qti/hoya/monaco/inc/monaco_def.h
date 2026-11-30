@@ -6,6 +6,17 @@
 #ifndef MONACO_DEF_H
 #define MONACO_DEF_H
 
+/*
+ * With the PCU driver: two clusters of four cores, with the PLL sequencers of
+ * their cluster PLLs and of the cluster 0 gold+ PLL. The last power level of
+ * an OS-initiated idle state is in State ID bits [27:24].
+ */
+#ifdef QTI_PCU_ENABLED
+#define PLAT_CLUSTER_COUNT		2
+#define QTI_PCU_PLL_SEQ_CTL		{ 0x180880f4U, 0x1808812cU, 0x180980f4U }
+#define QTI_LAST_AT_PLVL_SHIFT		24
+#endif
+
 #include <hoya_def.h>
 
 /*----------------------------------------------------------------------------*/
