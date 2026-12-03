@@ -102,6 +102,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/common/src/qti_syscall.c			\
 				$(PLAT_PATH)/common/src/qti_sip_platform.c		\
 				$(PLAT_PATH)/common/src/qti_pm.c			\
+				$(PLAT_PATH)/common/src/qti_xpu4.c			\
 				$(PLAT_PATH)/wildcat/common/src/$(ARCH)/wildcat_helpers.S \
 				$(PLAT_PATH)/wildcat/common/src/wildcat_bl31_setup.c	\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_plat_helpers.c \
