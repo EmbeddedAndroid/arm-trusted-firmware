@@ -10,16 +10,16 @@ $(eval $(call add_define,QTI_PDC_ENABLED))
 
 PDC_DRV_PATH := drivers/qti/pdc
 
-# Every supported apps PDC has the hoya register map. Talos has its own
-# interrupt, GPIO and TCS tables; the other chipsets use the hoya tables.
-# The sequences differ per chipset.
+# Every supported apps PDC has the hoya register map. A chipset with its
+# own interrupt and GPIO tables keeps them in its directory; the other
+# chipsets use the hoya tables. The sequences differ per chipset.
 PDC_COMMON := $(PDC_DRV_PATH)/hoya
 ifneq ($(filter lemans monaco,$(CHIPSET)),)
 PDC_SEQ_CFG := $(PDC_COMMON)/pdc_seq_cfg.c
 else
 PDC_SEQ_CFG := $(PDC_DRV_PATH)/$(CHIPSET)/pdc_seq_cfg.c
 endif
-ifneq ($(filter talos,$(CHIPSET)),)
+ifneq ($(wildcard $(PDC_DRV_PATH)/$(CHIPSET)/interrupt_table.c),)
 PDC_TABLES := $(PDC_DRV_PATH)/$(CHIPSET)
 else
 PDC_TABLES := $(PDC_COMMON)
