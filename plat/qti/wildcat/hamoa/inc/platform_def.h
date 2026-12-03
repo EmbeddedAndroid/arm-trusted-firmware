@@ -1,176 +1,51 @@
 /*
- * Copyright (c) 2026 Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
-
 #ifndef PLATFORM_DEF_H
 #define PLATFORM_DEF_H
 
-/* Enable the dynamic translation tables library. */
-#define PLAT_XLAT_TABLES_DYNAMIC 1
+#include <hamoa_def.h>
 
-#include <common_def.h>
-
-#include <qti_board_def.h>
-#include "qti_platform_pm.h"
-
-/*----------------------------------------------------------------------------*/
-
-/******************************************************************************
- * Required platform porting definitions common to all ARM standard platforms
- *****************************************************************************/
-
-#define MAX_MMAP_REGIONS (PLAT_QTI_MMAP_ENTRIES)
-
-#define MAX_XLAT_TABLES 16
-
-#define PLAT_PHY_ADDR_SPACE_SIZE (1ULL << 36)
-#define PLAT_VIRT_ADDR_SPACE_SIZE (1ULL << 36)
-
-#define ARM_CACHE_WRITEBACK_SHIFT 6
+#define MAX_IO_HANDLES			2
+#define MAX_IO_DEVICES			2
+#define MAX_IO_BLOCK_DEVICES		U(1)
 
 /*
- * Some data must be aligned on the biggest cache line size in the platform.
- * This is known only to the platform as it might have a combination of
- * integrated and external caches.
+ * X1E80100 EL3 image memory map.
+ *
+ * BL2 is the reset entry image (RESET_TO_BL2=1) that XBL loads from the tz
+ * partition and enters at 0x14680000 in system IMEM. XBL accepts tz segments
+ * only inside its IMEM TZ window (0x14680000, 100 KB) or in DDR, so BL2,
+ * including its bss and translation tables, must fit that window.
+ *
+ * BL31 sits in the qtee carve-out of the X1E80100 device tree (0xd80e0000 +
+ * 0x520000): 1 MB at 0xd8100000. BL32 (OP-TEE, 30 MB with its TA RAM) does
+ * not fit in what is left there and takes the start of the trusted
+ * application region the same device tree reserves (ta, 0xd8600000 +
+ * 0x8a00000).
+ *
+ * XBL loads the FIP as the APPSBL (uefi partition, 7 MB) at 0xa7000000 and
+ * BL2 reads it from there. BL33 runs from non-secure DRAM above the FIP
+ * window.
  */
-#define CACHE_WRITEBACK_GRANULE (1 << ARM_CACHE_WRITEBACK_SHIFT)
+#define BL2_BASE			0x14680000
+#define BL2_SIZE			0x19000
+#define BL2_LIMIT			(BL2_BASE + BL2_SIZE)
 
-/*
- * One cache line needed for bakery locks on ARM platforms
- */
-#define PLAT_PERCPU_BAKERY_LOCK_SIZE (1 * CACHE_WRITEBACK_GRANULE)
+#define PLAT_QTI_FIP_IOBASE		0xa7000000
+#define PLAT_QTI_FIP_MAXSIZE		0x00700000
 
-/*****************************************************************************/
-/* Memory mapped Generic timer interfaces  */
-/*****************************************************************************/
+#define BL31_BASE			0xd8100000
+#define BL31_SIZE			0x00100000
+#define BL31_LIMIT			(BL31_BASE + BL31_SIZE)
 
-/*----------------------------------------------------------------------------*/
-/* GIC-700 constants */
-/*----------------------------------------------------------------------------*/
-#define BASE_GICD_BASE 0x17000000
-#define BASE_GICR_BASE 0x17080000
-#define BASE_GICC_BASE 0x0
-#define BASE_GICH_BASE 0x0
-#define BASE_GICV_BASE 0x0
+#define BL32_BASE			0xd8600000
+#define BL32_SIZE			0x01e00000
+#define BL32_LIMIT			(BL32_BASE + BL32_SIZE)
 
-#define PLAT_ARM_GICD_BASE BASE_GICD_BASE
-#define PLAT_ARM_GICR_BASE BASE_GICR_BASE
-
-/*----------------------------------------------------------------------------*/
-
-/*----------------------------------------------------------------------------*/
-/* UART related constants. */
-/*----------------------------------------------------------------------------*/
-/* BASE ADDRESS OF DIFFERENT REGISTER SPACES IN HW */
-#define UART_BASE_ADDR 0x00894000 /* QUPV3_2_SE5 */
-#define GENI4_CFG 0x0
-#define GENI4_IMAGE_REGS 0x100
-#define GENI4_DATA 0x600
-
-/* COMMON STATUS/CONFIGURATION REGISTERS AND MASKS */
-#define GENI_STATUS_REG (GENI4_CFG + 0x00000040)
-#define GENI_STATUS_M_GENI_CMD_ACTIVE_MASK (0x1)
-#define UART_TX_TRANS_LEN_REG (GENI4_IMAGE_REGS + 0x00000170)
-/* MASTER/TX ENGINE REGISTERS */
-#define GENI_M_CMD0_REG (GENI4_DATA + 0x00000000)
-/* FIFO, STATUS REGISTERS AND MASKS */
-#define GENI_TX_FIFOn_REG (GENI4_DATA + 0x00000100)
-
-#define GENI_M_CMD_TX (0x08000000)
-
-/*----------------------------------------------------------------------------*/
-/* Device address space for mapping. Excluding starting 1MB */
-/*----------------------------------------------------------------------------*/
-#define QTI_DEVICE_BASE 0x100000
-#define QTI_DEVICE_SIZE (0x80000000 - QTI_DEVICE_BASE)
-
-/* Memory Mapped Peripheral(MMP) address ranges used for dynamic mapping. */
-/*----------------------------------------------------------------------------*/
-/* Devices for re-mapping as read-only (QTI_DEVICE cover all as RW) */
-/*----------------------------------------------------------------------------*/
-
-#define QTI_TME_FUSE_CONTROLLER_BASE	0x221C0000
-#define QTI_TME_FUSE_CONTROLLER_LENGTH	0x10000 /* (64 KB) */
-
-#define QTI_SEC_PRNG_BASE		0x010C0000 /* RNG_CM_CM_SOC_QRNG_CM */
-#define QTI_PRNG_LENGTH		0x00002000 /* + RNG_EE1_EE1_SOC_QRNG_SUB */
-
-/*******************************************************************************
- * BL31 specific defines.
- ******************************************************************************/
-#define TFA_SHARED_MEMORY_BASE  0xD856A000
-/*
- * NB: this value must be kept in sync with the TZ one
- * (TFA_SHARED_DATA_SECTION_SIZE).
- */
-#define TFA_SHARED_MEMORY_SIZE 0x00002000
-
-#define BL31_BASE (TFA_SHARED_MEMORY_BASE + TFA_SHARED_MEMORY_SIZE)
-#define BL31_SIZE 0x000A6000	/* 664 KB */
-
-/*
- * Put BL31 at DDR as per memory map. BL31_BASE is calculated using the
- * current BL31 debug size plus a little space for growth.
- */
-#define BL31_LIMIT (BL31_BASE + BL31_SIZE)
-
-/*----------------------------------------------------------------------------*/
-/* SHARED_IMEM address space for mapping */
-/*----------------------------------------------------------------------------*/
-#define SHARED_IMEM_BASE 0x146AA000
-#define SHARED_IMEM_SIZE 0x00001000
-
-/*----------------------------------------------------------------------------*/
-/* TFA address space for mapping */
-/*----------------------------------------------------------------------------*/
-#define TFA_IMEM_BASE 0x1468D000
-/* Ring buffer + TFA Reserved */
-#define TFA_IMEM_SIZE 0x00002000
-
-#define TFA_BL31_RING_BUFFER_IN_TZ_IMEM_BASE            (TFA_IMEM_BASE)
-
-/*----------------------------------------------------------------------------*/
-/* AOP CMD DB  address space for mapping */
-/*----------------------------------------------------------------------------*/
-#define QTI_AOP_CMD_DB_BASE 0x81C60000
-#define QTI_AOP_CMD_DB_SIZE 0x00020000
-/*----------------------------------------------------------------------------*/
-/* SMEM base address                                                          */
-/*----------------------------------------------------------------------------*/
-#define QTI_SMEM_BASE ULL(0xFFE00000)
-#define QTI_SMEM_SIZE ULL(0x00200000)
-/*----------------------------------------------------------------------------*/
-/* PMIC SPMI arbiter base address                                             */
-/*----------------------------------------------------------------------------*/
-#define QTI_PMIC_ARB_BASE               0x0C400000
-#define SPMI_ARB_NUM_CHANNELS           512U
-
-/*
- * The Qualcomm QGIC2 implementation seems to have PIDR0-4 and PIDR4-7
- * erroneously swapped for some reason. PIDR2 is actually at 0xFD8.
- * Override the address in <drivers/arm/gicv2.h> to avoid a failing assert().
- */
-#define GICD_PIDR2_GICV2 U(0xFFE8)
-
-/* Boot IMEM region */
-#define BOOT_IMEM_BASE 0x14800000
-#define BOOT_IMEM_SIZE 0x00400000
-
-/*
- * Number if boot image entries supported for the platform
- * Change to this size will impact boot_tfabl31_interface shared structure,
- * which is shared across BOOT, TFA and QTEE
- */
-#define BOOT_IMAGES_NUM_ENTRIES 25
-
-/*
- * TZ AC config and HYP AC config SW ids and base address
- */
-#define TZ_AC_CONFIG_SW_TYPE                       0x96
-#define HYP_AC_CONFIG_SW_TYPE                      0x97
-#define TZ_TZ_AC_CONFIG_BASE_ADDR                  0xD8019000
-#define TZ_HYP_AC_CONFIG_BASE_ADDR                 0xD8000000
+#define BL33_BASE			0xa7800000
+#define BL33_SIZE			0x00800000
 
 #endif /* PLATFORM_DEF_H */
