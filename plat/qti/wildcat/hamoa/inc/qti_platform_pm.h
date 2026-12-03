@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -7,78 +7,51 @@
 #ifndef QTI_PLATFORM_PM_H
 #define QTI_PLATFORM_PM_H
 
-/*----------------------------------------------------------------------------*/
-/* Power-related macros */
-/*----------------------------------------------------------------------------*/
+#include <arch.h>
 
-#define QTI_PWR_LVL0 MPIDR_AFFLVL0
-#define QTI_PWR_LVL1 MPIDR_AFFLVL1
-#define QTI_PWR_LVL2 MPIDR_AFFLVL2
-#define QTI_PWR_LVL3 MPIDR_AFFLVL3
+#include <wildcat_ncc_pm.h>
 
-/*
- *  Macros for local power states encoded by State-ID field
- *  within the power-state parameter.
- */
-/* Local power state for power domains in Run state. */
-#define QTI_LOCAL_STATE_RUN 0
-/*
- * Local power state for clock-gating. Valid only for CPU and not cluster power
- * domains
- */
-#define QTI_LOCAL_STATE_STB 1
-/*
- * Local power state for retention. Valid for CPU and cluster power
- * domains
- */
-#define QTI_LOCAL_STATE_RET 5
-/*
- * Local power state for OFF/power down. Valid for CPU, cluster, RSC and PDC
- * power domains
- */
-#define QTI_LOCAL_STATE_OFF 6
-/*
- * Local power state for DEEPOFF/power rail down. Valid for CPU, cluster and RSC
- * power domains
- */
-#define QTI_LOCAL_STATE_DEEPOFF 7
+#define QTI_PWR_LVL0				MPIDR_AFFLVL0
+#define QTI_PWR_LVL1				MPIDR_AFFLVL1
+#define QTI_PWR_LVL2				MPIDR_AFFLVL2
+#define QTI_PWR_LVL3				MPIDR_AFFLVL3
 
 /*
- * This macro defines the deepest retention state possible. A higher state
- * id will represent an invalid or a power down state.
+ * PDC, RSC, then Oryon clusters of four cores: three on X1E80100, the first
+ * two on X1P42100 (HAMOA_CLUSTER_COUNT). MPIDR Aff2 is the cluster and Aff1
+ * the core.
  */
-#define PLAT_MAX_RET_STATE QTI_LOCAL_STATE_RET
+#define PLAT_CLUSTER_COUNT			HAMOA_CLUSTER_COUNT
+#if (PLAT_CLUSTER_COUNT != 2) && (PLAT_CLUSTER_COUNT != 3)
+#error "HAMOA_CLUSTER_COUNT must be 2 (X1P42100) or 3 (X1E80100)"
+#endif
+#define PLAT_CORE_COUNT_PER_CLUSTER		4
+#define PLATFORM_CORE_COUNT			(PLAT_CLUSTER_COUNT * \
+						 PLAT_CORE_COUNT_PER_CLUSTER)
+#define PLAT_MAX_PWR_LVL			3
 
-/*
- * This macro defines the deepest power down states possible. Any state ID
- * higher than this is invalid.
- */
-#define PLAT_MAX_OFF_STATE QTI_LOCAL_STATE_DEEPOFF
-
-/*----------------------------------------------------------------------------*/
-/* PSCI power domain topology definitions */
-/*----------------------------------------------------------------------------*/
-#define PLAT_CLUSTER_COUNT 3
-#define PLAT_CORE_COUNT_PER_CLUSTER 4
-#define PLAT_MAX_PWR_LVL 2
-
-/* The QTI power domain tree descriptor */
-#define PLAT_TREE_DESC			\
-{					\
-	1, /* Overall CX Rail */		\
-	PLAT_CLUSTER_COUNT,		\
-	4, /* 4 cores in cluster 0 */	\
-	4, /* 4 cores in cluster 1 */	\
-	4, /* 4 cores in cluster 2 */	\
+#if PLAT_CLUSTER_COUNT == 3
+#define PLAT_TREE_DESC				\
+{						\
+	1, /* PDC */				\
+	1, /* RSC */				\
+	PLAT_CLUSTER_COUNT,			\
+	PLAT_CORE_COUNT_PER_CLUSTER,		\
+	PLAT_CORE_COUNT_PER_CLUSTER,		\
+	PLAT_CORE_COUNT_PER_CLUSTER,		\
 }
+#else
+#define PLAT_TREE_DESC				\
+{						\
+	1, /* PDC */				\
+	1, /* RSC */				\
+	PLAT_CLUSTER_COUNT,			\
+	PLAT_CORE_COUNT_PER_CLUSTER,		\
+	PLAT_CORE_COUNT_PER_CLUSTER,		\
+}
+#endif
 
-#define PLATFORM_CORE_COUNT 12
-
-/* Define indexes of qti_power_domain_tree_desc */
-#define PLAT_RAIL_COUNT_IDX (0U)
-#define PLAT_CLUSTER_COUNT_IDX (1U)
-#define PLAT_CLUSTER_CORE_COUNT_START_IDX (2U)
-
-#define PLAT_QTI_PSCI_FIELD_WIDTHS    { 4U, 4U, 8U }
+#define PLAT_CLUSTER_COUNT_IDX			(2U)
+#define PLAT_CLUSTER_CORE_COUNT_START_IDX	(3U)
 
 #endif /* QTI_PLATFORM_PM_H */

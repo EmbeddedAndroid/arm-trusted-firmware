@@ -16,6 +16,7 @@ Qualcomm Platforms
    lanai_qrd
    kailua_hdk
    sm8750_mtp
+   hamoa
 
 --------------
 
