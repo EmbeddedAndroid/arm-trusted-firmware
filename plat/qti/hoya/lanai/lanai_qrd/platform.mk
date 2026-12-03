@@ -150,6 +150,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/hoya/common/hoya_dsu_gicv3.c		\
 				$(PLAT_PATH)/hoya/common/hoya_dsu_pm.c		\
 				$(PLAT_PATH)/hoya/${CHIPSET}/lanai_bl31_setup.c	\
+				$(PLAT_PATH)/hoya/${CHIPSET}/lanai_gpu.c		\
 				$(PLAT_PATH)/hoya/${CHIPSET}/lanai_lpass.c		\
 				$(PLAT_PATH)/hoya/qtiseclib/src/qtiseclib_cb_interface.c \
 				$(PLAT_PATH)/hoya/qtiseclib/src/qtiseclib_interface_stub.c \

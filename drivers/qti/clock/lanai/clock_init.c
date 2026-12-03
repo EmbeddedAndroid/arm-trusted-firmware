@@ -4,13 +4,15 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  * TF-A clock driver back-end for lanai (SM8650): the secure GPU GDSC
- * controls, and GPU CX for the GPU SMMU setup.
+ * controls, and GPU CX for the GPU SMMU and the Adreno 750 CX setup.
  */
 
 #include <drivers/qti/chipinfo/chipinfo.h>
 #include <drivers/qti/clock/clock.h>
 #include <drivers/qti/clock/clock_driver.h>
 #include <lib/utils_def.h>
+
+#include <lanai_gpu.h>
 
 #define GPU_CC_TZ_GDSC_CTRL_GPU_GX	0x03d94000U
 #define GPU_CC_TZ_GDSC_CTRL_GPU_CX	0x03d94004U
@@ -38,6 +40,8 @@ int clock_init_image(struct clock_drv_ctxt *drv_ctxt)
 	 */
 	clock_hal_gdsc_retain(GPU_CC_TZ_GDSC_CTRL_GPU_CX);
 	clock_hal_gdsc_retain(GPU_CC_TZ_GDSC_CTRL_GPU_GX);
+
+	lanai_gpu_cx_setup();
 
 	return 0;
 }

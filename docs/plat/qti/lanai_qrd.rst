@@ -50,6 +50,15 @@ Status
   Adreno CP can switch context bank 0 to per-process page tables. It also
   turns on GPU GX register retention, so that the CP trusted microcode
   registers the zap shader start sets survive GX collapse.
+- In the same cold-boot GPU CX window, BL31 programs the Adreno 750 GPU CX
+  registers only the secure world may write: ``CX_MISC_SW_FUSE_VALUE``
+  (LPAC, ray tracing, fast blend), the CBCAST interface enable and the GFX,
+  MXC and CX voltage and eight temperature sensor IDs, and the GDPM CX
+  leakage model (four coefficients, configuration, shift values and the
+  base leakage from the GPU leakage fuses). They keep their values over GPU
+  CX collapse with CX retention on, so BL31 offers no SiP call to program
+  them at runtime: the GPU driver reads ``CX_MISC_SW_FUSE_VALUE`` back
+  instead.
 - TF-A programs no XPU: whether the boot chain protects the TZ carve-out
   that holds BL32 is not yet verified.
 
