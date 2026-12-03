@@ -15,6 +15,7 @@ Qualcomm Platforms
    eliza_mtp
    lanai_qrd
    kailua_hdk
+   sm8750_mtp
 
 --------------
 

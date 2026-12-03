@@ -637,6 +637,9 @@ subsections:
               - title: Hamoa
                 scope: hamoa
 
+              - title: Pakala
+                scope: pakala
+
       - title: Raspberry Pi
         scope: rpi
 
