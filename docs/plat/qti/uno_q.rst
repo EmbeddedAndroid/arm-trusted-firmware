@@ -19,6 +19,13 @@ Agatti specifics:
   nested TA session fail with ``TEEC_ERROR_OUT_OF_MEMORY``; this must stay in
   sync with OP-TEE's ``CFG_TZDRAM_START`` and the ``optee_mem``
   reserved-memory node in the Linux DT.
+- Memory protection: XBL_SEC leaves the DDR and pIMEM MPUs open to the
+  normal world outside its own regions. Before it reads the FIP, BL2 takes
+  one resource group on each so that BL31 and BL32 are reachable from the
+  secure world only, and another one on the DDR MPU for the FIP that XBL
+  loads to ``0x5f800000``, which it frees when it exits. BL31 applies the
+  BL31 and BL32 configuration again and reports xPU and VMIDMT violations at
+  EL3.
 - The PMIC (PM4125) is set up for a shutdown or a warm reset before PS_HOLD
   is dropped.
 - Storage is eMMC with 512-byte blocks.
@@ -64,6 +71,41 @@ boot is disabled, so ``bl2.elf`` must be signed as a TZ image with QTI
 signing. An OEM test signature from `qtestsign
 <https://github.com/msm8916-mainline/qtestsign>`__ is not accepted for BL2.
 The ``fip.elf`` is signed with qtestsign.
+
+Trusted board boot
+------------------
+
+With ``TRUSTED_BOARD_BOOT=1``, BL2 authenticates BL31, BL32 and BL33 with
+the TBBR chain of trust (:ref:`Trusted Board Boot`) once it has copied each
+of them to its destination. BL2 holds the SHA-256 hash of the public part of
+``ROT_KEY``, so the QTI signature that XBL checks on BL2 anchors the chain,
+and the FIP carries the certificates. There are no non-volatile counters:
+the certificates must carry counter 0.
+
+With mbed TLS, only the code and data of BL2 fit in the IMEM TZ window. Its
+stacks, bss and translation tables go to ``0x60000000`` instead
+(``SEPARATE_BL2_NOLOAD_REGION``), the first MiB of the DDR that XBL_SEC
+keeps secure-only; BL2 zeroes and maps them itself. XBL refuses a TZ image
+with a segment outside IMEM and pIMEM, even one without data, so the build
+also writes ``bl2_tz.elf``, which is ``bl2.elf`` without that segment. Sign
+``bl2_tz.elf`` instead of ``bl2.elf``. ::
+
+	$ make CROSS_COMPILE=aarch64-none-elf- PLAT=uno_q SPD=opteed \
+	    TRUSTED_BOARD_BOOT=1 GENERATE_COT=1 KEY_ALG=ecdsa \
+	    MBEDTLS_DIR=<path-to-mbedtls> ROT_KEY=<rot-key.pem> \
+	    BL32=<path-to-optee-bin> BL33=<path-to-u-boot-bin> fip all
+
+.. warning::
+   ``bl2_tz.elf`` works around XBL. XBL should accept BL2's NOLOAD segment
+   in secure DDR in the future, so that ``bl2.elf`` can be signed as is and
+   this step can go away.
+
+Build options
+-------------
+
+- ``QTI_BL2_ACCESS_CONTROL``: BL2 locks the BL31 and BL32 carve-outs and the
+  FIP staging area before it reads the FIP, as described above. ``1`` by
+  default on this platform; ``0`` builds BL2 without it.
 
 How to flash
 ------------
