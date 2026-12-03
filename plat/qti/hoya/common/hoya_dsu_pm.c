@@ -22,9 +22,11 @@
 #include <qti_cpu_pwr.h>
 #include <qti_plat.h>
 
-/* Per-core IPM blocks (APSS_ALIAS_n). */
+/* Per-core IPM blocks (APSS_ALIAS_n); complex IPMs have the same layout. */
 #define CPU_IPM_BASE(core)		(QTI_APSS_HM_BASE + 0x800000U + \
 					 ((core) * 0x10000U))
+
+#define IPM_HEAD_SWITCH_PWRDUP		BIT_32(10)
 
 /* Core PPUs on the DSU utility bus. */
 #define CPU_PPU_BASE(core)		(QTI_APSS_HM_BASE + 0xe80000U + \
@@ -115,6 +117,30 @@ static void cpu_ppu_on(unsigned int core)
 			   PPU_PWPR_PWR_POLICY_ON);
 }
 
+static spinlock_t complex_lock;
+
+/* Power up the complex of @core if the boot firmware left it off. */
+static void complex_power_on(unsigned int core)
+{
+	if (ARRAY_SIZE(hoya_complexes) == 0U) {
+		return;
+	}
+
+	spin_lock(&complex_lock);
+
+	for (unsigned int i = 0U; i < ARRAY_SIZE(hoya_complexes); i++) {
+		const struct hoya_complex *cplx = &hoya_complexes[i];
+
+		if ((core >= cplx->first_core) && (core <= cplx->last_core) &&
+		    ((mmio_read_32(cplx->ipm + QTI_IPM_HEAD_SWITCH_CTL) &
+		      IPM_HEAD_SWITCH_PWRDUP) == 0U)) {
+			qti_ipm_power_up(cplx->ipm, false);
+		}
+	}
+
+	spin_unlock(&complex_lock);
+}
+
 int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 {
 	(void)warmboot_entry;
@@ -124,7 +150,7 @@ int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 
 /*
  * Cold boot of a secondary core: the first core on a gold rail also brings
- * the rail up.
+ * the rail up, and a silver core whose complex is off powers it first.
  */
 int plat_qti_pwr_domain_on(u_register_t mpidr, int core_pos)
 {
@@ -139,6 +165,8 @@ int plat_qti_pwr_domain_on(u_register_t mpidr, int core_pos)
 	if (!gold_rail_power_on(core)) {
 		return PSCI_E_INTERN_FAIL;
 	}
+
+	complex_power_on(core);
 
 	qti_ipm_power_up(CPU_IPM_BASE(core), false);
 
