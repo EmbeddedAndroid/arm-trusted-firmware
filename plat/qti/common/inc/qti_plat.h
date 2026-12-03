@@ -48,6 +48,18 @@ void plat_qti_pwr_domain_suspend_finish(const uint8_t *states);
 int  plat_qti_pwr_psci_init(uintptr_t warmboot_entry);
 
 void plat_qti_bl31_setup_post(void);
+
+/*
+ * Chipset setup at the end of the cold boot BL31 setup, for chipsets that
+ * define PLAT_QTI_COLD_BOOT_SETUP.
+ */
+#ifdef PLAT_QTI_COLD_BOOT_SETUP
+void plat_qti_cold_boot_setup(void);
+#else
+static inline void plat_qti_cold_boot_setup(void)
+{
+}
+#endif
 void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
 
 /*

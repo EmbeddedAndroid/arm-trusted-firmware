@@ -21,6 +21,7 @@ void plat_qti_bl31_setup_post(void)
 
 	qti_lmh_init();
 	qti_cpucp_init();
+	plat_qti_cold_boot_setup();
 
 	/* set boot state to cold boot complete. */
 	g_qti_bl31_cold_booted = 0x1;

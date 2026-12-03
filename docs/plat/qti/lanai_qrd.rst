@@ -41,6 +41,10 @@ Status
 - BL31 services the secure APSS watchdog and hands the non-secure one to
   the normal world. Like PS_HOLD, a bite does not yet reset the SoC on the
   QRD.
+- BL31 does the secure LPASS setup for the ADSP at cold boot: it hands the
+  retention of the LPASS PDC hardware module to the voting logic with the
+  secure retention vote set, releases the LPASS boot IMEM and stops the
+  boot NoC and AXIS2 clocks.
 - TF-A programs no XPU: whether the boot chain protects the TZ carve-out
   that holds BL32 is not yet verified.
 
