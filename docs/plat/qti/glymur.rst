@@ -1,12 +1,14 @@
-Glymur
-======
+Glymur and Mahua
+================
 
 Trusted Firmware-A (TF-A) platform port for Glymur: three clusters of six
-Qualcomm Oryon cores, with a GIC-700. ``PLAT=glymur`` builds TF-A BL2 and
-BL31 that boot on their own: BL31 uses the Wildcat family code that does not
-depend on a BL31QTILIB (core position, reset and panic handlers, power domain
-tree, interrupt properties, the Oryon CPU operations) and the native power
-and SiP back-ends of the common QTI code.
+Qualcomm Oryon cores, with a GIC-700. Mahua is a Glymur with the first two of
+those clusters (twelve cores), booted by the same boot firmware, and is built
+from the same sources with ``PLAT=mahua``; everything below applies to both.
+``PLAT=glymur`` builds TF-A BL2 and BL31 that boot on their own: BL31 uses the
+Wildcat family code that does not depend on a BL31QTILIB (core position, reset
+and panic handlers, power domain tree, interrupt properties, the Oryon CPU
+operations) and the native power and SiP back-ends of the common QTI code.
 
 Boot flow
 ---------
@@ -89,6 +91,8 @@ Steps to build TF-A BL2 and the FIP payload::
 
         $ ./tools/qti/generate_fip_elf.sh build/glymur/release/fip.bin \
             0xa7000000
+
+For Mahua, use ``PLAT=mahua`` and ``build/mahua/release/fip.bin``.
 
 The bl2.elf generated here has to be signed for the ``tz`` partition with QTI
 signing involved. The fip.elf is signed with
