@@ -45,6 +45,11 @@ Status
   retention of the LPASS PDC hardware module to the voting logic with the
   secure retention vote set, releases the LPASS boot IMEM and stops the
   boot NoC and AXIS2 clocks.
+- BL31 points GPU SMMU aperture slot 0 at GPU SMMU context bank 0 and
+  enables the aperture at cold boot, with GPU CX retention on, so that the
+  Adreno CP can switch context bank 0 to per-process page tables. It also
+  turns on GPU GX register retention, so that the CP trusted microcode
+  registers the zap shader start sets survive GX collapse.
 - TF-A programs no XPU: whether the boot chain protects the TZ carve-out
   that holds BL32 is not yet verified.
 

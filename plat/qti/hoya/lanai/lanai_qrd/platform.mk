@@ -161,6 +161,8 @@ include drivers/qti/cmd_db/cmd_db.mk
 include drivers/qti/lmh/lmh.mk
 CPUCP_START		:=	v1
 include drivers/qti/cpucp/cpucp.mk
+include drivers/qti/clock/clock.mk
+include drivers/qti/smmu/smmu.mk
 
 # Nothing completes the power-down request of a core turned off: no PCU
 # power-collapse sequence is ported.
