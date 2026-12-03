@@ -14,6 +14,7 @@ Qualcomm Platforms
    qcs615_ride
    hamoa
    glymur
+   kaanapali_mtp
 
 --------------
 
