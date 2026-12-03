@@ -37,6 +37,13 @@
 
 static struct boot_tfabl31_interface *sbl_tfabl31_interface;
 
+void __dead2 bl31qtilib_panic(void);
+
+void __dead2 wildcat_panic(void)
+{
+	bl31qtilib_panic();
+}
+
 /*
  * Placeholder variables for copying the arguments that have been passed to
  * BL31 from BL2.

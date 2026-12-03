@@ -16,7 +16,7 @@
 	.globl	plat_qti_core_pos_by_mpidr
 	.globl	plat_reset_handler
 	.globl	plat_panic_handler
-	.extern	bl31qtilib_panic
+	.extern	wildcat_panic
 	.extern  sysdbg_reset_check
 	.extern  sysdbg_entry_handler
 
@@ -59,7 +59,7 @@ endfunc plat_qti_core_pos_by_mpidr
 func plat_panic_handler
 	msr	spsel, #0
 	bl	plat_set_my_stack
-	no_ret	bl31qtilib_panic
+	no_ret	wildcat_panic
 endfunc plat_panic_handler
 	/* -----------------------------------------------------
 	 *  unsigned int plat_my_core_pos(void)
@@ -77,6 +77,17 @@ func plat_reset_handler
 	/* save the lr */
 	mov	x18, x30
 	bl	plat_set_my_stack
+
+	/*
+	 * The MMU is off, so the stack is accessed as Device memory, while a
+	 * core powered down at CPU_OFF can leave dirty lines of its stack in
+	 * the shared cache. Such a stale line can replace the return address
+	 * saved below before it is loaded back. Nothing on the stack survives
+	 * a reset: invalidate it before use.
+	 */
+	sub	x0, sp, #PLATFORM_STACK_SIZE
+	mov	x1, #PLATFORM_STACK_SIZE
+	bl	inv_dcache_range
 
 	str	x18, [sp, #-16]!
 

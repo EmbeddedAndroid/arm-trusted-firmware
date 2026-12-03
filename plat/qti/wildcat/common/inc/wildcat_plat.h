@@ -44,4 +44,10 @@ uint32_t plat_qti_get_cluster_id_from_logical_cpu_num(uint32_t cpu_num);
 uint32_t plat_qti_get_core_id_from_logical_cpu_num(uint32_t cpu_num);
 uint32_t plat_qti_logical_cpu_num_to_mpidr(uint32_t cpu_num);
 
+/* Reset, panic and system debug hooks of wildcat_helpers.S. */
+void plat_qti_cpu_boot_setup(void);
+void __dead2 wildcat_panic(void);
+int sysdbg_reset_check(void);
+void sysdbg_entry_handler(void);
+
 #endif /* WILDCAT_PLAT_H */
