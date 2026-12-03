@@ -31,6 +31,17 @@
 					 QTI_LAST_AT_PLVL_SHIFT)
 #endif
 
+/* The local power state of a State ID field, translated by the platform. */
+static plat_local_state_t qti_local_state(unsigned int lvl, unsigned int id)
+{
+#ifdef QTI_PLAT_LOCAL_STATE
+	return plat_qti_local_state(lvl, id);
+#else
+	(void)lvl;
+	return id;
+#endif
+}
+
 /*******************************************************************************
  * QTI standard platform handler called to check the validity of the power
  * state parameter. The power state parameter has to be a composite power
@@ -72,8 +83,8 @@ int qti_validate_power_state(unsigned int power_state,
 
 	/* Parse the State ID and populate the state info parameter */
 	for (i = QTI_PWR_LVL0; i <= PLAT_MAX_PWR_LVL; i++) {
-		req_state->pwr_domain_state[i] = state_id &
-		    QTI_LOCAL_PSTATE_MASK;
+		req_state->pwr_domain_state[i] = qti_local_state(i,
+		    state_id & QTI_LOCAL_PSTATE_MASK);
 		state_id >>= QTI_LOCAL_PSTATE_WIDTH;
 	}
 
@@ -198,12 +209,10 @@ void qti_get_sys_suspend_power_state(psci_power_state_t *req_state)
 	power_state = idle_states[i - 1];
 	state_id = psci_get_pstate_id(power_state);
 
-	i = 0;
-
 	/* Parse the State ID and populate the state info parameter */
-	while (state_id) {
-		req_state->pwr_domain_state[i++] =
-		    state_id & QTI_LOCAL_PSTATE_MASK;
+	for (i = QTI_PWR_LVL0; i <= PLAT_MAX_PWR_LVL; i++) {
+		req_state->pwr_domain_state[i] = qti_local_state(i,
+		    state_id & QTI_LOCAL_PSTATE_MASK);
 		state_id >>= QTI_LOCAL_PSTATE_WIDTH;
 	}
 
@@ -242,6 +251,9 @@ static plat_psci_ops_t plat_qti_psci_pm_ops = {
 	.get_node_hw_state = NULL,
 	.translate_power_state_by_mpidr = NULL,
 	.validate_power_state = qti_validate_power_state,
+#ifdef PLAT_QTI_PWR_DOMAIN_PWR_DOWN
+	.pwr_domain_pwr_down = plat_qti_pwr_domain_pwr_down,
+#endif
 };
 
 /**

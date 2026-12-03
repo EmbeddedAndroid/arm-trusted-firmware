@@ -15,6 +15,7 @@
 #include <drivers/arm/gicv3.h>
 #include <lib/cassert.h>
 #include <lib/el3_runtime/cpu_data.h>
+#include <lib/psci/psci.h>
 #include <lib/xlat_tables/xlat_tables_v2.h>
 
 int qti_mmap_add_dynamic_region(uintptr_t base_pa, size_t size,
@@ -84,6 +85,21 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
  * ladder.
  */
 const unsigned int *plat_qti_pm_idle_states(void);
+
+/*
+ * Translates the field of power level lvl of an idle State ID into the local
+ * power state of that level, where the platform defines QTI_PLAT_LOCAL_STATE:
+ * for State IDs that name hardware modes rather than PSCI local states.
+ */
+unsigned int plat_qti_local_state(unsigned int lvl, unsigned int id);
+
+/*
+ * Ends a power-down (CPU_OFF, or a suspend to a power-down state) instead of
+ * the final WFI of the PSCI library, where the platform defines
+ * PLAT_QTI_PWR_DOMAIN_PWR_DOWN. A handler that returns leaves the WFI to the
+ * library.
+ */
+void plat_qti_pwr_domain_pwr_down(const psci_power_state_t *target_state);
 
 typedef struct chip_id_info {
 	uint16_t jtag_id;
