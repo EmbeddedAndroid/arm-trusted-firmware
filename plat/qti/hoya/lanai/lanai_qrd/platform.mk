@@ -155,6 +155,8 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/qti/qtimer/qtimer.c
 
 include drivers/qti/pdc/pdc.mk
+CPUCP_START		:=	v1
+include drivers/qti/cpucp/cpucp.mk
 
 # Nothing completes the power-down request of a core turned off: no PCU
 # power-collapse sequence is ported.
