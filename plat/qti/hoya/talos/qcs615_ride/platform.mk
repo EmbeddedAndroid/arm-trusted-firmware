@@ -42,6 +42,7 @@ PSCI_OS_INIT_MODE			:=	1
 
 # GIC-600 configuration
 GICV3_SUPPORT_GIC600			:=	1
+USE_GIC_DRIVER				:=	3
 
 COLD_BOOT_SINGLE_CPU			:=	1
 PROGRAMMABLE_RESET_ADDRESS		:=	1
@@ -87,15 +88,12 @@ BL2_SOURCES		+=	drivers/io/io_fip.c					\
 				$(PLAT_PATH)/common/src/qti_image_desc.c		\
 				$(PLAT_PATH)/common/src/qti_io_storage.c
 
-include drivers/arm/gic/v3/gicv3.mk
 BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/delay_timer/delay_timer.c			\
-				plat/common/plat_gicv3.c				\
-				${GICV3_SOURCES}					\
 				plat/common/plat_psci_common.c				\
 				$(PLAT_PATH)/common/src/pm_ps_hold.c			\
 				$(PLAT_PATH)/common/src/qti_bl31_setup.c		\
-				$(PLAT_PATH)/common/src/qti_gic_v3.c			\
+				$(PLAT_PATH)/common/src/qti_gic.c			\
 				$(PLAT_PATH)/common/src/qti_gicv3_platform.c		\
 				$(PLAT_PATH)/common/src/qti_interrupt_svc.c		\
 				$(PLAT_PATH)/common/src/qti_interrupt_svc_el3.c	\

@@ -78,7 +78,7 @@ QTI_BL31_SOURCES	:=	$(QTI_PLAT_PATH)/common/src/$(ARCH)/qti_kryo4_silver.S	\
 				$(QTI_PLAT_PATH)/common/src/qti_stack_protector.c	\
 				$(QTI_PLAT_PATH)/common/src/qti_common.c		\
 				$(QTI_PLAT_PATH)/common/src/qti_bl31_setup.c		\
-				$(QTI_PLAT_PATH)/common/src/qti_gic_v3.c		\
+				$(QTI_PLAT_PATH)/common/src/qti_gic.c			\
 				$(QTI_PLAT_PATH)/common/src/qti_gicv3_platform.c	\
 				$(QTI_PLAT_PATH)/common/src/qti_interrupt_svc.c		\
 				$(QTI_PLAT_PATH)/common/src/qti_interrupt_svc_el3.c	\
@@ -111,23 +111,17 @@ PSCI_SOURCES		:=	plat/common/plat_psci_common.c				\
 
 # GIC-600 configuration
 GICV3_SUPPORT_GIC600	:=	1
-# Include GICv3 driver files
-include drivers/arm/gic/v3/gicv3.mk
+USE_GIC_DRIVER		:=	3
 
 #Timer sources
 TIMER_SOURCES		:=	drivers/delay_timer/generic_delay_timer.c	\
 						drivers/delay_timer/delay_timer.c		\
-
-#GIC sources.
-GIC_SOURCES		:=	plat/common/plat_gicv3.c			\
-					${GICV3_SOURCES}				\
 
 CPU_SOURCES		:=	lib/cpus/aarch64/cortex_a76.S			\
 					lib/cpus/aarch64/cortex_a55.S			\
 
 BL31_SOURCES		+=	${QTI_BL31_SOURCES}				\
 				${PSCI_SOURCES}					\
-				${GIC_SOURCES}					\
 				${TIMER_SOURCES}				\
 				${CPU_SOURCES}					\
 
