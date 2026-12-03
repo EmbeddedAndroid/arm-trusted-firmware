@@ -640,6 +640,9 @@ subsections:
               - title: Pakala
                 scope: pakala
 
+              - title: Purwa
+                scope: purwa
+
       - title: Raspberry Pi
         scope: rpi
 
