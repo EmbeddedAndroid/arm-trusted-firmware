@@ -77,6 +77,11 @@ Status
 How to build
 ------------
 
+With ``SPD=spmd SPMD_SPM_AT_SEL2=0``, BL31 runs the SPMD with OP-TEE as the
+S-EL1 SPMC; the SPMC core manifest (``TOS_FW_CONFIG``) is loaded at
+``BL31_LIMIT``, in the gap below BL32. This build is compiled (DEBUG=0 and
+DEBUG=1) but not yet booted on this tree.
+
 Steps to build TF-A BL2 and the FIP payload::
 
         $ make CROSS_COMPILE=aarch64-none-elf- PLAT=glymur SPD=opteed \
