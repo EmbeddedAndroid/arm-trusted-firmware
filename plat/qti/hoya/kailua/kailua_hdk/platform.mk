@@ -210,6 +210,8 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/qti/qtimer/qtimer.c
 
 include drivers/qti/pdc/pdc.mk
+include drivers/qti/cmd_db/cmd_db.mk
+include drivers/qti/lmh/lmh.mk
 include drivers/qti/cpucp/cpucp.mk
 # A silver core running while its domain is enabled dies: the boot core
 # enables it before it powers up core 1.
