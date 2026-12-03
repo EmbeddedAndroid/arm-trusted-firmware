@@ -5,6 +5,7 @@
  */
 
 #include <drivers/qti/cpucp/cpucp.h>
+#include <drivers/qti/lmh/lmh.h>
 #include <qti_plat.h>
 #include <qtiseclib_interface.h>
 
@@ -18,6 +19,7 @@ void plat_qti_bl31_setup_post(void)
 {
 	qtiseclib_bl31_platform_setup();
 
+	qti_lmh_init();
 	qti_cpucp_init();
 
 	/* set boot state to cold boot complete. */

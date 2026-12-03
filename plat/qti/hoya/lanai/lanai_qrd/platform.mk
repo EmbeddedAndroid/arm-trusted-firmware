@@ -155,6 +155,8 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/qti/qtimer/qtimer.c
 
 include drivers/qti/pdc/pdc.mk
+include drivers/qti/cmd_db/cmd_db.mk
+include drivers/qti/lmh/lmh.mk
 CPUCP_START		:=	v1
 include drivers/qti/cpucp/cpucp.mk
 
