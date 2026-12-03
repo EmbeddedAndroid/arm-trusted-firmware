@@ -61,7 +61,8 @@ Status
   to the apps non-secure access domain at the LLCC MPU: the ADSP's traffic
   carries that domain, which the boot firmware leaves out. HLOS uses the
   same domain and gains access to those partitions too.
-- The apps PDC is not set up by BL31.
+- BL31 gives the apps PDC inputs to the HLOS DRV; the AOP owns the PDC
+  sequences.
 - TF-A programs no XPU for its own carve-outs. Without QTEE the boot chain
   leaves DARE-TZ below 0xdae00000, which holds BL31 and BL32, readable from
   the normal world; it denies the normal world the top of the TA region,
