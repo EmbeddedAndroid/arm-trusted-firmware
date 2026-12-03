@@ -52,7 +52,11 @@ Status
 - The cores report FEAT_MTE2, but the boot firmware sets up no allocation tag
   storage; BL31 leaves FEAT_MTE2 disabled and the OS must boot with
   ``arm64.nomte``.
-- The apps PDC, the SMMUs, LPASS and the GPU are not set up by BL31.
+- BL31 opens the LLCC LPI region to the LPASS Q6 at the LPASS LPI AON MPU,
+  and the SMEM partitions the ADSP shares with other hosts to the apps
+  non-secure access domain at the LLCC MPU, at cold boot. The rest of the
+  LPASS state is left as XBL sets it.
+- The apps PDC, the SMMUs and the GPU are not set up by BL31.
 - TF-A programs no XPU: whether the boot chain protects the carve-outs that
   hold BL31 and BL32 is not verified.
 

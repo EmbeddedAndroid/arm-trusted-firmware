@@ -93,6 +93,10 @@
 /* Cluster 1 is powered down when BL31 starts. */
 #define PLAT_NCC_RVBAR_OWN_CLUSTER
 
+/* LLCC MPU, AND broadcast instance: programs the MPUs of all LLCC channels. */
+#define QTI_LLCC_MPU_BASE			0x34C60000
+#define QTI_LLCC_MPU_SIZE			0x00003000
+
 /* APSS INTU: SPI edge/level types, one bit per SPI from SPI 0. */
 #define QTI_APSS_INTU_SPI_CONFIG(n)		(0x179600f0U + (4U * (n)))
 
