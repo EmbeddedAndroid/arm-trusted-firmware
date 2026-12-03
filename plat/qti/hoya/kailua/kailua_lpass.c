@@ -12,6 +12,7 @@
 #include <lib/mmio.h>
 #include <lib/utils_def.h>
 
+#include <kailua_setup.h>
 #include <qti_plat.h>
 
 #define GCC_LPASS_CFG_NOC_SWAY_CBCR		0x00147000U
@@ -65,9 +66,9 @@ static void lpass_retention_vote(void)
 }
 
 /*
- * Cold boot of the SM8550 secure world: the LPASS retention votes.
+ * Secure LPASS setup for the ADSP, done once at cold boot.
  */
-void plat_qti_cold_boot_setup(void)
+void kailua_lpass_init(void)
 {
 	lpass_retention_vote();
 }

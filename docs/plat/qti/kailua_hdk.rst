@@ -55,6 +55,13 @@ passes xtest, and reboot comes back through the full chain.
   Adreno CP can switch context bank 0 to per-process page tables. It also
   turns on GPU GX register retention, so that the CP trusted microcode
   registers the zap shader start sets survive GX collapse.
+- BL31 programs the QUPv3 wrapper 1 and 2 VMIDMTs at cold boot with the
+  HLOS VMIDs of the serial engines and GPI channels the boot firmware
+  assigns to HLOS, so that their DMA reaches the APPS SMMU on the HLOS
+  streams (0xa3 and 0x423 for the serial engines, 0xb6 and 0x436 for
+  GPI). Other QUPv3 streams keep the reset bypass VMID, and so does the
+  debug UART (QUPv3 1 SE7), which masters no DMA: mapping the debug UART
+  breaks Linux s2idle on SM8650.
 - TF-A programs no XPU: whether the boot chain protects the TA area that
   holds BL32 is not verified.
 
