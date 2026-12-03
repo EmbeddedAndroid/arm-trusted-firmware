@@ -16,10 +16,13 @@ const unsigned char qti_power_domain_tree_desc[] = {
 	PLAT_PDC_COUNT,
 	/* One domain to represent RSC */
 	PLAT_RSC_COUNT,
-	/* There is one top-level FCM cluster */
+	/* No. of FCM clusters */
 	PLAT_CLUSTER_COUNT,
-	/* No. of cores in the FCM cluster */
-	PLAT_CLUSTER0_CORE_COUNT
+	/* No. of cores in each FCM cluster */
+	PLAT_CLUSTER0_CORE_COUNT,
+#if PLAT_CLUSTER_COUNT > 1
+	PLAT_CLUSTER1_CORE_COUNT,
+#endif
 };
 
 /*******************************************************************************

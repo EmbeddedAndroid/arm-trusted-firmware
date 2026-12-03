@@ -82,7 +82,9 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
  * Backend-provided, 0-terminated array of the composite idle power states this
  * platform supports (deepest state last, immediately before the terminator).
  * Defined by the platform PM backend: e.g. hoya_pm.c advertises WFI-based CPU
- * standby only, while qtiseclib_pm.c advertises the firmware power-down ladder.
+ * standby, and with the PCU driver its core, cluster and apps RSC level
+ * power-down states, while qtiseclib_pm.c advertises the firmware power-down
+ * ladder.
  */
 const unsigned int *plat_qti_pm_idle_states(void);
 
