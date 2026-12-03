@@ -195,11 +195,9 @@ void qti_get_sys_suspend_power_state(psci_power_state_t *req_state)
 	power_state = idle_states[i - 1];
 	state_id = psci_get_pstate_id(power_state);
 
-	i = 0;
-
 	/* Parse the State ID and populate the state info parameter */
-	while (state_id) {
-		req_state->pwr_domain_state[i++] =
+	for (i = QTI_PWR_LVL0; i <= PLAT_MAX_PWR_LVL; i++) {
+		req_state->pwr_domain_state[i] =
 		    state_id & QTI_LOCAL_PSTATE_MASK;
 		state_id >>= QTI_LOCAL_PSTATE_WIDTH;
 	}
