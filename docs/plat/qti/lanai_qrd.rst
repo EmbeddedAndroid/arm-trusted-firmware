@@ -59,6 +59,12 @@ Status
   CX collapse with CX retention on, so BL31 offers no SiP call to program
   them at runtime: the GPU driver reads ``CX_MISC_SW_FUSE_VALUE`` back
   instead.
+- BL31 programs the QUPv3 wrapper 1 and 2 VMIDMTs at cold boot with the
+  HLOS VMIDs of the serial engines and GPI channels the boot firmware
+  assigns to HLOS, so that their DMA reaches the APPS SMMU on the HLOS
+  streams (0x423 for the serial engines and 0x436 for GPI on QUPv3 2).
+  Other QUPv3 streams keep the reset bypass VMID, and so does the debug
+  UART (QUPv3 2 SE7): with it mapped, Linux s2idle fails.
 - TF-A programs no XPU: whether the boot chain protects the TZ carve-out
   that holds BL32 is not yet verified.
 
