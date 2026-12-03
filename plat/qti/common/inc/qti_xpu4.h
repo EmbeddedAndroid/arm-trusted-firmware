@@ -7,6 +7,8 @@
 #ifndef QTI_XPU4_H
 #define QTI_XPU4_H
 
+#include <stdint.h>
+
 #include <lib/utils_def.h>
 
 /* XPU4 (MPU) registers; resource group n */
@@ -26,6 +28,12 @@
 
 /* Access domains in RGRDR/RGWRR */
 #define XPU4_QAD_APPS				BIT_32(0)
+#define XPU4_QAD_LPASS_Q6			BIT_32(2)
 #define XPU4_QAD_NS				BIT_32(30)
+
+#ifndef __ASSEMBLER__
+void qti_xpu4_rg_open(uintptr_t base, unsigned int rg, uint64_t start,
+		      uint64_t end, uint32_t qads);
+#endif
 
 #endif /* QTI_XPU4_H */
