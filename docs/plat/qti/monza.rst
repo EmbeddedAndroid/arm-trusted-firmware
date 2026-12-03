@@ -41,6 +41,24 @@ signing, including the SW image version (SWIV) segment. An OEM test signature
 from `qtestsign <https://github.com/msm8916-mainline/qtestsign>`__ is not
 accepted for BL2. The ``fip.elf`` is signed with qtestsign.
 
+Idle states
+-----------
+
+BL31 drives the APSS power control unit (``drivers/qti/pcu``) and advertises
+these PSCI states, in the State ID format of the Linux device tree
+(OS-initiated mode, last power level in bits [27:24]):
+
+- ``0x40000003``, ``0x40000004``: core power-down through the core
+  sequencer, which CPU_OFF uses as well.
+- ``0x41000044``: cluster power-down, L3 included.
+- ``0x42000144``: system level, with the apps RSC running its sleep
+  sequence.
+
+The PDC stays up and PSCI ``SYSTEM_SUSPEND`` is not offered. A cluster
+with a core that was never powered on (Linux ``maxcpus``) stays up, and
+the system then stays out of RSC sleep: the first power-on of a core
+cannot wake its cluster.
+
 How to flash
 ------------
 
