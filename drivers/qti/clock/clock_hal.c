@@ -168,6 +168,12 @@ void clock_hal_disable_power_domain(struct clock_power_domain_desc *power_domain
 	power_domain->tfa_enabled = false;
 }
 
+static uint32_t clock_hal_gdsc_timeout_us(const struct clock_power_domain_desc *power_domain)
+{
+	return (power_domain->timeout_us != 0U) ? power_domain->timeout_us :
+		CLOCK_HAL_GDSC_TIMEOUT_US;
+}
+
 static int clock_hal_is_power_domain_on(const struct clock_power_domain_desc *power_domain)
 {
 	if (power_domain->vote_reg.addr != 0U) {
@@ -180,6 +186,11 @@ static int clock_hal_is_power_domain_on(const struct clock_power_domain_desc *po
 		return -EAGAIN;
 	}
 
+	if (power_domain->poll_pwr_on) {
+		return ((mmio_read_32(power_domain->gdscr_addr) &
+			 HAL_CLK_GDSCR_PWR_ON_FMSK) != 0U) ? 0 : -EAGAIN;
+	}
+
 	/* Non-votable GDSCR: poll GDSC_POWER_UP_COMPLETE in CFG_GDSCR. */
 	return ((mmio_read_32(power_domain->gdscr_addr +
 			       HAL_CLK_CFG_GDSCR_OFFSET) &
@@ -188,7 +199,7 @@ static int clock_hal_is_power_domain_on(const struct clock_power_domain_desc *po
 
 int clock_hal_wait_for_power_domain_on(const struct clock_power_domain_desc *power_domain)
 {
-	uint32_t retry = CLOCK_HAL_GDSC_TIMEOUT_US;
+	uint32_t retry = clock_hal_gdsc_timeout_us(power_domain);
 
 	/* Status is unreliable until ~8 XO cycles after power-on. */
 	udelay(CLOCK_HAL_DELAY_US);
@@ -207,14 +218,14 @@ int clock_hal_wait_for_power_domain_on(const struct clock_power_domain_desc *pow
 
 int clock_hal_wait_for_power_domain_off(const struct clock_power_domain_desc *power_domain)
 {
-	uint32_t retry = CLOCK_HAL_GDSC_TIMEOUT_US;
+	uint32_t retry = clock_hal_gdsc_timeout_us(power_domain);
 
 	/*
-	 * Vote-based (GDS_HW) domains can be voted by other masters: our vote
-	 * is already cleared, and there is no status bit that reflects the
-	 * combined vote, so there is nothing to poll.
+	 * Vote-based (GDS_HW) domains and TZ GDS votes can be voted by other
+	 * masters: our vote is already cleared, and there is no status bit
+	 * that reflects the combined vote, so there is nothing to poll.
 	 */
-	if (power_domain->vote_reg.addr != 0U) {
+	if ((power_domain->vote_reg.addr != 0U) || power_domain->poll_pwr_on) {
 		return 0;
 	}
 

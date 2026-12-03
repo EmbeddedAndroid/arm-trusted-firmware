@@ -121,7 +121,9 @@
  * memories names its own, otherwise none runs. A chipset with another layout
  * defines these before including this file.
  */
+#ifndef QTI_FIRST_GOLD_CORE
 #define QTI_FIRST_GOLD_CORE		4
+#endif
 #ifndef QTI_GOLD_HAS_SEPARATE_DSU
 #define QTI_GOLD_HAS_SEPARATE_DSU	1
 #endif
@@ -147,6 +149,12 @@
 #ifndef QTI_CPU_OFF_SEQ
 #define QTI_CPU_OFF_SEQ_START		0U
 #define QTI_CPU_OFF_SEQ			{}
+#endif
+
+/* Gold cores run the same sequence unless the chipset gives them their own. */
+#ifndef QTI_GOLD_CPU_OFF_SEQ
+#define QTI_GOLD_CPU_OFF_SEQ_START	QTI_CPU_OFF_SEQ_START
+#define QTI_GOLD_CPU_OFF_SEQ		{}
 #endif
 
 /*----------------------------------------------------------------------------*/

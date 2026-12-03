@@ -14,6 +14,7 @@
 enum clock_group_type {
 	CLOCK_GROUP_INIT,
 	CLOCK_GROUP_QDSS,
+	CLOCK_GROUP_GPU_SMMU,
 
 	CLOCK_GROUP_TOTAL
 };
