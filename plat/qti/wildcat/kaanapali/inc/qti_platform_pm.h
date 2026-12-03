@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+#ifndef QTI_PLATFORM_PM_H
+#define QTI_PLATFORM_PM_H
+
+#include <arch.h>
+
+#include <wildcat_ncc_pm.h>
+
+#define QTI_PWR_LVL0				MPIDR_AFFLVL0
+#define QTI_PWR_LVL1				MPIDR_AFFLVL1
+#define QTI_PWR_LVL2				MPIDR_AFFLVL2
+#define QTI_PWR_LVL3				MPIDR_AFFLVL3
+
+/*
+ * PDC, RSC, then two Oryon clusters: six cores and two. MPIDR Aff2 is the
+ * cluster and Aff1 the core; the core position strides by six cores.
+ */
+#define PLAT_CLUSTER_COUNT			2
+#define PLAT_CORE_COUNT_PER_CLUSTER		6
+#define PLAT_CLUSTER_CORE_COUNT(cluster)	(((cluster) == 0U) ? 6U : 2U)
+#define PLATFORM_CORE_COUNT			8
+#define PLAT_MAX_PWR_LVL			3
+
+#define PLAT_TREE_DESC				\
+{						\
+	1, /* PDC */				\
+	1, /* RSC */				\
+	PLAT_CLUSTER_COUNT,			\
+	6,					\
+	2,					\
+}
+
+#define PLAT_CLUSTER_COUNT_IDX			(2U)
+#define PLAT_CLUSTER_CORE_COUNT_START_IDX	(3U)
+
+#endif /* QTI_PLATFORM_PM_H */
