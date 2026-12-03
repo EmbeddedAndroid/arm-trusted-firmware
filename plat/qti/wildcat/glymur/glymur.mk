@@ -5,7 +5,7 @@
 #
 
 # The Glymur family: BL2 booted by XBL as the TZ image, BL31 with the
-# native PSCI back-end.
+# native PSCI back-end. Mahua builds it with two clusters.
 
 PLAT_PATH				:=	plat/qti
 CHIPSET					:=	glymur
