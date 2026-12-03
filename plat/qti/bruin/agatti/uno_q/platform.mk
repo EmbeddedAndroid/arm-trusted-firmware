@@ -59,11 +59,29 @@ BL2_SOURCES		+=	drivers/io/io_fip.c					\
 				$(PLAT_PATH)/common/src/qti_image_desc.c		\
 				$(PLAT_PATH)/common/src/qti_io_storage.c
 
+ifneq (${TRUSTED_BOARD_BOOT},0)
+# With mbed TLS, the IMEM TZ window only holds BL2's code and data.
+SEPARATE_BL2_NOLOAD_REGION		:=	1
+include $(PLAT_PATH)/common/qti_tbbr.mk
+endif
+
+ifeq (${SEPARATE_BL2_NOLOAD_REGION},1)
+# XBL refuses a TZ image with a segment outside IMEM and pIMEM, so the image
+# to sign leaves out the NOLOAD sections, which BL2 zeroes itself.
+BL2_TZ_ELF		:=	$(BUILD_PLAT)/bl2_tz.elf
+
+bl2: $(BL2_TZ_ELF)
+
+$(BL2_TZ_ELF): $(BUILD_PLAT)/bl2/bl2.elf
+	$(s)echo "  OC      $@"
+	$(q)$($(ARCH)-oc) --remove-section=.stacks --remove-section=.bss \
+		--remove-section=.xlat_table $< $@
+endif
+
 USE_GIC_DRIVER		:=	3
 
 BL31_SOURCES		+=	drivers/delay_timer/delay_timer.c			\
 				drivers/delay_timer/generic_delay_timer.c		\
-				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer.c				\
 				drivers/qti/sec_core/sec_core.c				\
 				drivers/qti/sec_core/${CHIPSET}/sec_core_cfg.c		\
@@ -81,6 +99,9 @@ BL31_SOURCES		+=	drivers/delay_timer/delay_timer.c			\
 				$(PLAT_PATH)/bruin/common/bruin_topology.c		\
 				$(PLAT_PATH)/bruin/common/bruin_pm.c			\
 				$(PLAT_PATH)/bruin/${CHIPSET}/${CHIPSET}_pm.c
+
+QTI_BL2_ACCESS_CONTROL			?=	1
+include drivers/qti/accesscontrol/access_control.mk
 
 include drivers/qti/smem/smem.mk
 include drivers/qti/chipinfo/chipinfo.mk

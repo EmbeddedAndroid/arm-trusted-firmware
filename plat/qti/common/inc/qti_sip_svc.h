@@ -30,6 +30,12 @@
 #define QTI_SIP_SVC_MEM_ASSIGN_ID			U(0x02000C16)
 
 /*
+ * QTI SiP call supported by platforms that describe their Adreno SMMU
+ * apertures. Others return QTI_SIP_NOT_SUPPORTED.
+ */
+#define QTI_SIP_SVC_CP_SMMU_APERTURE_ID			U(0x02000C1B)
+
+/*
  * QTI SiP calls available only on Wildcat.
  */
 #define QTI_SIP_SVC_CONFIG_HW_FOR_OFFLINE_RAM_DUMP	U(0x02000109)
@@ -44,6 +50,9 @@
 
 /* Parameter for the Hoya-only MEM_ASSIGN call. */
 #define QTI_SIP_SVC_MEM_ASSIGN_PARAM_ID		U(0x1117)
+
+/* Parameter for the CP SMMU aperture call. */
+#define QTI_SIP_SVC_CP_SMMU_APERTURE_PARAM_ID	U(0x4)
 
 /* Parameter for the Wildcat-only CPU errata call. */
 #define QTI_SIP_SVC_CONFIG_CPU_ERRATA_PARAM_ID	U(0x1)
@@ -74,6 +83,7 @@ int qti_sip_get_subsystem_debug_options(u_register_t x1,
 					u_register_t *response0,
 					u_register_t *response1,
 					u_register_t *response2);
+int qti_sip_set_gpu_smmu_aperture(const u_register_t args[4]);
 
 /*
  * Return the SMC x0 status. For every result other than NOT_SUPPORTED,

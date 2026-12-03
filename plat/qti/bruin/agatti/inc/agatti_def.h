@@ -29,4 +29,7 @@
 
 #define QTI_SMEM_BASE				0x46000000
 
+/* TCSR, which holds the xPU and VMIDMT error status and enable registers. */
+#define AGATTI_TCSR_REGS_BASE			0x003c0000
+
 #endif /* AGATTI_DEF_H */

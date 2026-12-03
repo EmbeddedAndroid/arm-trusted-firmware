@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include <common/runtime_svc.h>
+#include <context.h>
 #include <lib/utils_def.h>
 #include <smccc_helpers.h>
 #include <tools_share/uuid.h>
@@ -99,6 +100,20 @@ static uintptr_t qti_sip_handler(uint32_t smc_fid,
 			SMC_RET1(handle, ret);
 		}
 		SMC_RET2(handle, ret, operation_ret);
+		break;
+	case QTI_SIP_SVC_CP_SMMU_APERTURE_ID:
+		{
+			u_register_t args[4] = { x2, x3, x4,
+				SMC_GET_GP(handle, CTX_GPREG_X5) };
+
+			if (is_caller_secure(flags)) {
+				SMC_RET1(handle, QTI_SIP_NOT_SUPPORTED);
+			}
+			if (x1 != QTI_SIP_SVC_CP_SMMU_APERTURE_PARAM_ID) {
+				SMC_RET1(handle, QTI_SIP_INVALID_PARAM);
+			}
+			SMC_RET1(handle, qti_sip_set_gpu_smmu_aperture(args));
+		}
 		break;
 	case QTI_SIP_SVC_CONFIG_CPU_ERRATA_ID:
 		SMC_RET1(handle, qti_sip_config_cpu_errata(x1));

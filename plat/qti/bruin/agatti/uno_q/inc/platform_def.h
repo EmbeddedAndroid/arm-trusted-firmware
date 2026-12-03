@@ -17,6 +17,13 @@
 #define BL2_SIZE			0x00019000
 #define BL2_LIMIT			(BL2_BASE + BL2_SIZE)
 
+/*
+ * TZ_STAT, the first MiB of the DDR that XBL_SEC keeps secure-only. The
+ * rest of that range up to the pIMEM backing is used by the pIMEM hardware.
+ */
+#define BL2_NOLOAD_START		0x60000000
+#define BL2_NOLOAD_LIMIT		0x60100000
+
 #define BL31_BASE			0x10100000
 #define BL31_SIZE			0x00100000
 #define BL31_LIMIT			(BL31_BASE + BL31_SIZE)
