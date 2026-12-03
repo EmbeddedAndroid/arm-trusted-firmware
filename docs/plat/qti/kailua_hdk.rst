@@ -31,7 +31,8 @@ Status
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMK8550 PON over
   the PMIC arbiter v7.
 - BL31 enables the apps PDC.
-- BL31 services the secure APSS watchdog.
+- BL31 services the secure APSS watchdog and hands the non-secure one to
+  the normal world.
 - TF-A programs no XPU: whether the boot chain protects the TA area that
   holds BL32 is not verified.
 
