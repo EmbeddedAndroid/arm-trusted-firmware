@@ -154,6 +154,8 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer.c
 
+include drivers/qti/pdc/pdc.mk
+
 # Not ported yet: the warm boot vector (secondary cores) and the secure
 # watchdog, whose SM8650 bark interrupt is not established.
 BL31_SOURCES		+=	drivers/qti/sec_core/sec_core_stub.c		\
