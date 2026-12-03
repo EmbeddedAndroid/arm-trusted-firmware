@@ -218,6 +218,9 @@ include drivers/qti/cpucp/cpucp.mk
 # enables it before it powers up core 1.
 $(eval $(call add_define,QTI_CPUCP_CLKDOM_FROM_CALLER))
 
+include drivers/qti/clock/clock.mk
+include drivers/qti/smmu/smmu.mk
+
 # Nothing completes the power-down request of a core turned off: no PCU
 # power-collapse sequence is ported.
 include plat/qti/hoya/common/cpu_hold.mk

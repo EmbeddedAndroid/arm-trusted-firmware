@@ -50,6 +50,11 @@ passes xtest, and reboot comes back through the full chain.
   their voting logic and votes for their register retention at cold boot,
   so that the LPASS SMMU state survives their
   power collapse. Not run on the QRD yet.
+- BL31 points GPU SMMU aperture slot 0 at GPU SMMU context bank 0 and
+  enables the aperture at cold boot, with GPU CX retention on, so that the
+  Adreno CP can switch context bank 0 to per-process page tables. It also
+  turns on GPU GX register retention, so that the CP trusted microcode
+  registers the zap shader start sets survive GX collapse.
 - TF-A programs no XPU: whether the boot chain protects the TA area that
   holds BL32 is not verified.
 
@@ -73,9 +78,7 @@ The Linux EL2 device tree overlay keeps the following blocks disabled:
   it starts the iris firmware;
 - the modem, which the Kailua OP-TEE PAS series does not cover.
 
-GPU rendering is not verified on this stack. BL31 does not offer the GPU
-SMMU aperture call, and upstream Linux does not program the aperture
-without it.
+GPU rendering is not verified on this stack.
 
 Known limitations
 -----------------
