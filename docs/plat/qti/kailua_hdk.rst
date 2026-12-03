@@ -46,6 +46,10 @@ passes xtest, and reboot comes back through the full chain.
   on their own temperature sensors.
 - BL31 services the secure APSS watchdog and hands the non-secure one to
   the normal world.
+- BL31 keeps the LPASS audio and PDC hardware module power domains under
+  their voting logic and votes for their register retention at cold boot,
+  so that the LPASS SMMU state survives their
+  power collapse. Not run on the QRD yet.
 - TF-A programs no XPU: whether the boot chain protects the TA area that
   holds BL32 is not verified.
 

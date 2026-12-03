@@ -204,6 +204,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/hoya/common/hoya_bl31_setup.c		\
 				$(PLAT_PATH)/hoya/common/hoya_dsu_gicv3.c		\
 				$(PLAT_PATH)/hoya/common/hoya_dsu_pm.c		\
+				$(PLAT_PATH)/hoya/${CHIPSET}/kailua_lpass.c		\
 				$(PLAT_PATH)/hoya/qtiseclib/src/qtiseclib_cb_interface.c \
 				$(PLAT_PATH)/hoya/qtiseclib/src/qtiseclib_interface_stub.c \
 				drivers/qti/accesscontrol/access_control_stub.c		\
@@ -227,3 +228,5 @@ PLAT_INCLUDES		+=	-Iinclude/drivers/qti/sec_core/${CHIPSET}		\
 BL31_SOURCES		+=	drivers/qti/sec_core/sec_core.c				\
 				drivers/qti/sec_core/${CHIPSET}/sec_core_cfg.c		\
 				drivers/qti/watchdog/watchdog.c
+
+$(eval $(call add_define,PLAT_QTI_COLD_BOOT_SETUP))
