@@ -615,6 +615,12 @@ subsections:
           - title: QCS615 Ride
             scope: qcs615_ride
 
+          - title: Lanai
+            scope: lanai
+
+          - title: Lanai QRD
+            scope: lanai_qrd
+
           - title: Wildcat
             scope: wildcat
 

@@ -174,15 +174,6 @@
 #endif
 
 /*----------------------------------------------------------------------------*/
-/* GIC-600 constants */
-/*----------------------------------------------------------------------------*/
-#define BASE_GICD_BASE			0x17A00000
-#define BASE_GICR_BASE			0x17A60000
-
-#define PLAT_ARM_GICD_BASE		BASE_GICD_BASE
-#define PLAT_ARM_GICR_BASE		BASE_GICR_BASE
-
-/*----------------------------------------------------------------------------*/
 /* UART GENI register spaces and offsets (base address is chipset specific).  */
 /*----------------------------------------------------------------------------*/
 /* BASE ADDRESS OF DIFFERENT REGISTER SPACES IN HW */
@@ -205,12 +196,6 @@
 /* AOSS registers */
 /*----------------------------------------------------------------------------*/
 #define QTI_PS_HOLD_REG				0x0C264000
-
-/*----------------------------------------------------------------------------*/
-/* PMIC SPMI arbiter base address, common across the hoya family             */
-/*----------------------------------------------------------------------------*/
-#define QTI_PMIC_ARB_BASE			0x0C400000UL
-#define SPMI_ARB_NUM_CHANNELS			512U
 
 /*----------------------------------------------------------------------------*/
 /* SOC hw version register */
