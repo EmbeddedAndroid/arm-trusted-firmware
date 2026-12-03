@@ -18,6 +18,7 @@ Qualcomm Platforms
    sm8750_mtp
    hamoa
    glymur
+   kaanapali_mtp
 
 --------------
 

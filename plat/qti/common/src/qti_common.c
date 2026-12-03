@@ -28,6 +28,11 @@
 const mmap_region_t plat_qti_mmap[] = {
 	MAP_REGION_FLAT(QTI_DEVICE_BASE, QTI_DEVICE_SIZE,
 			MT_DEVICE | MT_RW | EL3_PAS),
+	/*
+	 * Only BL31 uses what follows. BL2 leaves it unmapped, which spares it
+	 * the translation tables these unaligned regions need.
+	 */
+#ifndef IMAGE_BL2
 #ifdef QTI_AOP_CMD_DB_BASE
 	MAP_REGION_FLAT(QTI_AOP_CMD_DB_BASE, QTI_AOP_CMD_DB_SIZE,
 			MT_NS | MT_RO | MT_EXECUTE_NEVER),
@@ -44,6 +49,7 @@ const mmap_region_t plat_qti_mmap[] = {
 	MAP_REGION_FLAT(TFA_SHARED_MEMORY_BASE, TFA_SHARED_MEMORY_SIZE,
 			MT_MEMORY | MT_SECURE | MT_RW | MT_EXECUTE_NEVER),
 #endif
+#endif /* IMAGE_BL2 */
 	{0}
 };
 
