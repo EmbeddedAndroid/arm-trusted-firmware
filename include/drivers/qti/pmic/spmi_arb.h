@@ -19,20 +19,15 @@
 
 /*
  * Register layout shared by every PMIC ARB revision. Revision-specific base
- * offsets, the REG_ADDRp offset (PMIC_ARB_REG_ADDRP_OFFS) and the
- * per-channel stride (PMIC_ARB_CHNLN_STRIDE) are defined by the including
- * <pmicarbN/spmi_arb_regs.h> before this header is pulled in.
+ * offsets, the REG_ADDRp offset (PMIC_ARB_REG_ADDRP_OFFS), its SID and
+ * peripheral fields and the per-channel stride (PMIC_ARB_CHNLN_STRIDE) are
+ * defined by the including <pmicarbN/spmi_arb_regs.h> before this header is
+ * pulled in.
  */
 
-/* Per-channel peripheral identity (SID + PPID) and IRQ owner. */
+/* Per-channel peripheral identity (SID + PPID). */
 #define PMIC_ARB_REG_ADDRP_ADDR(base, p) \
 	((base) + PMIC_ARB_CORE_REG_BASE_OFFS + PMIC_ARB_REG_ADDRP_OFFS + (0x4UL * (p)))
-#define PMIC_ARB_REG_ADDRP_IRQ_OWN_BMSK	0x1000000UL
-#define PMIC_ARB_REG_ADDRP_IRQ_OWN_SHFT	24U
-#define PMIC_ARB_REG_ADDRP_SID_BMSK		0xf0000UL
-#define PMIC_ARB_REG_ADDRP_SID_SHFT		16U
-#define PMIC_ARB_REG_ADDRP_ADDRESS_BMSK	0xff00UL
-#define PMIC_ARB_REG_ADDRP_ADDRESS_SHFT	8U
 
 /* Per-channel command/status/data registers used to issue a transaction. */
 #define PMIC_ARB_CHNLN_CMD_ADDR(base, n) \

@@ -634,6 +634,9 @@ subsections:
               - title: Eliza
                 scope: eliza
 
+              - title: Glymur
+                scope: glymur
+
               - title: Hamoa
                 scope: hamoa
 

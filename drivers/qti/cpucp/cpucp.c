@@ -183,18 +183,24 @@ void cpucp_clkdom_init(void)
 	spin_unlock(&cpucp_clkdom_init_spinlock);
 }
 
-#ifdef CPUCP_SCMI_PD_MPIDR
+#if defined(CPUCP_SCMI_PD_MPIDR) || defined(CPUCP_SCMI_PD_DOMAIN_ID)
 /*
- * POWER_STATE_SET of the CPUCP firmwares that address a core by its MPIDR:
- * the payload is the 64-bit affinity followed by the power state, in place
- * of the SCMI {flags, domain_id, power_state}.
+ * POWER_STATE_SET of the CPUCP firmwares that power the cores. The payload
+ * has three words: the SCMI {flags, domain_id, power_state}, or, for the
+ * firmwares that address a core by its MPIDR, the 64-bit affinity followed
+ * by the power state.
  */
+#ifdef CPUCP_SCMI_PD_MPIDR
 #define CPUCP_CORE_POWER_ON			1U
 #define CPUCP_CORE_POWER_OFF			0U
+#else
+/* Domain id (cluster << 8) | core, SCMI power state values. */
+#define CPUCP_CORE_POWER_ON			0x00000000U
+#define CPUCP_CORE_POWER_OFF			0x40000000U
+#endif
 
-int cpucp_core_power_set(u_register_t mpidr, bool power_on)
+static int cpucp_power_state_set(uint32_t arg0, uint32_t arg1, uint32_t arg2)
 {
-	uint64_t aff = mpidr & MPIDR_AFFINITY_MASK;
 	mailbox_mem_t *mbx_mem;
 	int ret;
 
@@ -212,9 +218,7 @@ int cpucp_core_power_set(u_register_t mpidr, bool power_on)
 					     SCMI_PWR_STATE_SET_MSG, 0U);
 	mbx_mem->len = SCMI_PWR_STATE_SET_MSG_LEN;
 	mbx_mem->flags = SCMI_FLAG_RESP_POLL;
-	SCMI_PAYLOAD_ARG3(mbx_mem->payload, (uint32_t)aff,
-			  (uint32_t)(aff >> 32),
-			  power_on ? CPUCP_CORE_POWER_ON : CPUCP_CORE_POWER_OFF);
+	SCMI_PAYLOAD_ARG3(mbx_mem->payload, arg0, arg1, arg2);
 
 	scmi_send_sync_command(&cpucp_scmi_channel);
 
@@ -224,4 +228,21 @@ int cpucp_core_power_set(u_register_t mpidr, bool power_on)
 
 	return ret;
 }
-#endif /* CPUCP_SCMI_PD_MPIDR */
+
+int cpucp_core_power_set(u_register_t mpidr, bool power_on)
+{
+	uint32_t state = power_on ? CPUCP_CORE_POWER_ON : CPUCP_CORE_POWER_OFF;
+#ifdef CPUCP_SCMI_PD_MPIDR
+	uint64_t aff = mpidr & MPIDR_AFFINITY_MASK;
+
+	return cpucp_power_state_set((uint32_t)aff, (uint32_t)(aff >> 32),
+				     state);
+#else
+	uint32_t domain = ((uint32_t)MPIDR_AFFLVL2_VAL(mpidr) << 8) |
+			  (uint32_t)MPIDR_AFFLVL1_VAL(mpidr);
+
+	return cpucp_power_state_set(SCMI_PWR_STATE_SET_FLAG_SYNC, domain,
+				     state);
+#endif
+}
+#endif /* CPUCP_SCMI_PD_MPIDR || CPUCP_SCMI_PD_DOMAIN_ID */

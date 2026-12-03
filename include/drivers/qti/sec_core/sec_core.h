@@ -17,6 +17,8 @@ struct sec_core_cfg_s {
 
 void qti_sec_core_init(void);
 void qti_sec_core_remap(uintptr_t entrypoint);
+/* PLAT_NCC_RVBAR_OWN_CLUSTER: program the calling core's cluster. */
+void qti_sec_core_remap_own_cluster(void);
 
 extern const struct sec_core_cfg_s qti_sec_core_cfg[];
 extern const size_t qti_sec_core_cfg_count;

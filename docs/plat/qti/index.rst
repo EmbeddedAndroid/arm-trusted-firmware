@@ -17,6 +17,7 @@ Qualcomm Platforms
    kailua_hdk
    sm8750_mtp
    hamoa
+   glymur
 
 --------------
 
