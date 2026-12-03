@@ -621,6 +621,12 @@ subsections:
           - title: Lanai QRD
             scope: lanai_qrd
 
+          - title: Kailua
+            scope: kailua
+
+          - title: Kailua HDK
+            scope: kailua_hdk
+
           - title: Wildcat
             scope: wildcat
 

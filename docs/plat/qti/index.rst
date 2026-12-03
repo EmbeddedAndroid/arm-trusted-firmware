@@ -14,6 +14,7 @@ Qualcomm Platforms
    qcs615_ride
    eliza_mtp
    lanai_qrd
+   kailua_hdk
 
 --------------
 
