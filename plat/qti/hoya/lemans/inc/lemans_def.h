@@ -6,6 +6,9 @@
 #ifndef LEMANS_DEF_H
 #define LEMANS_DEF_H
 
+/* PLL sequencers of the two cluster PLLs. */
+#define QTI_PCU_PLL_SEQ_CTL		{ 0x180880f4U, 0x180980f4U }
+
 /*
  * The native backend describes the two clusters of four cores, and the last
  * power level of an OS-initiated idle state is in State ID bits [27:24].

@@ -6,6 +6,9 @@
 #ifndef MONACO_DEF_H
 #define MONACO_DEF_H
 
+/* PLL sequencers of the cluster PLLs, the gold+ cores' included. */
+#define QTI_PCU_PLL_SEQ_CTL		{ 0x180880f4U, 0x1808812cU, 0x180980f4U }
+
 /*
  * Two clusters of four cores. The last power level of an OS-initiated idle
  * state is in State ID bits [27:24].

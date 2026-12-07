@@ -10,6 +10,8 @@
 #include <common/debug.h>
 #include <cpucp.h>
 #include <drivers/delay_timer.h>
+#include <drivers/qti/pcu/apss_regs.h>
+#include <drivers/qti/pcu/pcu.h>
 #include <lib/mmio.h>
 #include <lib/psci/psci.h>
 #include <lib/spinlock.h>
@@ -23,48 +25,40 @@
  * Native (hoya/lemans) backend for the QTI PSCI power-domain hooks declared in
  * qti_plat.h. The secondary-core cold-boot bringup and reset-vector setup are
  * performed natively via the raw APSS IPM register sequence below. CPU_OFF
- * collapses the core through its IPM sequencer where the chipset provides the
- * sequence. Idle is CPU-level standby (WFI retention) only: the cluster and
+ * collapses the core through its IPM sequencer, loaded by the PCU driver.
+ * Idle is CPU-level standby (WFI retention) only: the cluster and
  * system low-power modes (RSC/PDC) are not ported.
  */
 
-/* Per-core APSS IPM register block. */
-#define APSS_CPU_IPM_REG_BASE			0x18000000U
-#define APSS_CPU_IPM_REG_OFFSET			0x10000U
-#define APSS_CPU_IPM_REG(core)			(APSS_CPU_IPM_REG_BASE + \
-						 ((core) * APSS_CPU_IPM_REG_OFFSET))
+#define CPU_HEAD_SWITCH_CTL(core)		(APSS_CPU_IPM(core) + \
+						 IPM_HEAD_SWITCH_CTL)
+#define CPU_SEQ_FORCE_PWR_CTL_EN(core)		(APSS_CPU_IPM(core) + \
+						 IPM_SEQ_FORCE_PWR_CTL_EN)
+#define CPU_SEQ_FORCE_PWR_CTL_VAL(core)		(APSS_CPU_IPM(core) + \
+						 IPM_SEQ_FORCE_PWR_CTL_VAL)
+#define CPU_SEQ_CTL(core)			(APSS_CPU_IPM(core) + IPM_SEQ_CTL)
+#define CPU_PCHANNEL_FSM_CTL(core)		(APSS_CPU_IPM(core) + \
+						 IPM_PCHANNEL_FSM_CTL)
+#define CPU_PCHANNEL_CTLER_STATUS(core)		(APSS_CPU_IPM(core) + \
+						 IPM_PCHANNEL_CTLER_STATUS)
 
-#define CPU_HEAD_SWITCH_CTL(core)		(APSS_CPU_IPM_REG(core) + 0x08U)
-#define CPU_SEQ_FORCE_PWR_CTL_EN(core)		(APSS_CPU_IPM_REG(core) + 0x1cU)
-#define CPU_SEQ_FORCE_PWR_CTL_VAL(core)		(APSS_CPU_IPM_REG(core) + 0x20U)
-#define CPU_SEQ_CTL(core)			(APSS_CPU_IPM_REG(core) + 0x24U)
-#define CPU_PCHANNEL_FSM_CTL(core)		(APSS_CPU_IPM_REG(core) + 0x44U)
-#define CPU_PCHANNEL_CTLER_STATUS(core)		(APSS_CPU_IPM_REG(core) + 0x4cU)
-
-#define CPU_SEQ_CTL_RESET			0x400U
-#define CPU_SEQ_CTL_EN				BIT_32(0)
-#define CPU_SEQ_CTL_PWR_STATE_IDX(idx)		((idx) << 8)
-#define CPU_SEQ_CTL_START_ADDR(cmd)		((cmd) << 16)
 #define PCHANNEL_MASK_WAKEUP			BIT_32(13)
 #define CTLER_STATUS_LPM_ENTER_COND		BIT_32(12)
 
 #define CPU_OFF_TIMEOUT_US			10000U
 
-/* Sequencer instruction memory, four 8-bit commands per word. */
-#define APSS_SEQ_COMMON_INSTR(n)		(0x180c0000U + ((n) * 4U))
+/* IPM and SAW4 block index of the gold cores. */
+#define GOLD_CLUSTER				1U
 
-static const uint32_t cpu_off_seq[] = QTI_CPU_OFF_SEQ;
-
-/*
- * APSS cluster (L3/DSU) IPM alias register block (APSS_ALIAS_1). Used for the
- * L3 sequences of a separate gold DSU.
- */
-#define APSS_CL_IPM_REG_BASE			0x18090000U
-
-#define L3_SEQ_FORCE_PWR_CTL_EN			(APSS_CL_IPM_REG_BASE + 0x1cU)
-#define L3_SEQ_FORCE_PWR_CTL_VAL		(APSS_CL_IPM_REG_BASE + 0x20U)
-#define L3_SEQ_STS1				(APSS_CL_IPM_REG_BASE + 0x38U)
-#define CL_PCHANNEL_FSM_CTL			(APSS_CL_IPM_REG_BASE + 0x44U)
+/* L3 IPM block of a separate gold DSU. */
+#define L3_SEQ_FORCE_PWR_CTL_EN			(APSS_CL_IPM(GOLD_CLUSTER) + \
+						 IPM_SEQ_FORCE_PWR_CTL_EN)
+#define L3_SEQ_FORCE_PWR_CTL_VAL		(APSS_CL_IPM(GOLD_CLUSTER) + \
+						 IPM_SEQ_FORCE_PWR_CTL_VAL)
+#define L3_SEQ_STS1				(APSS_CL_IPM(GOLD_CLUSTER) + \
+						 IPM_SEQ_STS1)
+#define CL_PCHANNEL_FSM_CTL			(APSS_CL_IPM(GOLD_CLUSTER) + \
+						 IPM_PCHANNEL_FSM_CTL)
 
 #define L3_SEQ_STS1_MEM_REPAIR_DONE		0x40000U
 #define L3_SEQ_FORCE_PWR_CTL_MEM_REPAIR		0x2000000U
@@ -80,15 +74,13 @@ static const uint32_t cpu_off_seq[] = QTI_CPU_OFF_SEQ;
 /* Upper bound for the memory-repair "done" handshake. */
 #define MEM_REPAIR_TIMEOUT_US			10000U
 
-/*
- * Gold-cluster (APC1) SAW4 AVS rail. The SAW4 instance for the gold rail is
- * at 0x18101000, with the AVS register region at +0x800 and the status
- * region at +0xc00.
- */
-#define GOLD_SAW4_BASE				0x18101000U
-#define GOLD_SAW4_VCTL				(GOLD_SAW4_BASE + 0x900U)
-#define GOLD_SAW4_AVS_CTL			(GOLD_SAW4_BASE + 0x904U)
-#define GOLD_SAW4_PMIC_STS			(GOLD_SAW4_BASE + 0xc18U)
+/* Gold-cluster (APC1) SAW4 AVS rail. */
+#define GOLD_SAW4_VCTL				(APSS_SAW4(GOLD_CLUSTER) + \
+						 SAW4_VCTL)
+#define GOLD_SAW4_AVS_CTL			(APSS_SAW4(GOLD_CLUSTER) + \
+						 SAW4_AVS_CTL)
+#define GOLD_SAW4_PMIC_STS			(APSS_SAW4(GOLD_CLUSTER) + \
+						 SAW4_PMIC_STS)
 
 #define SAW4_AVS_CTL_EN				0x1U
 #define SAW4_AVS_CTL_CTL_SEL			0x10U
@@ -319,10 +311,7 @@ int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 {
 	(void)warmboot_entry;
 
-	for (unsigned int i = 0U; i < ARRAY_SIZE(cpu_off_seq); i++) {
-		mmio_write_32(APSS_SEQ_COMMON_INSTR(QTI_CPU_OFF_SEQ_START / 4U + i),
-			      cpu_off_seq[i]);
-	}
+	qti_pcu_init();
 
 	return PSCI_E_SUCCESS;
 }
@@ -356,8 +345,7 @@ static int cpu_wake(u_register_t mpidr, int core_pos)
  */
 int plat_qti_pwr_domain_on(u_register_t mpidr, int core_pos)
 {
-	if ((ARRAY_SIZE(cpu_off_seq) != 0U) &&
-	    ((mmio_read_32(CPU_SEQ_CTL(core_pos)) & CPU_SEQ_CTL_EN) != 0U)) {
+	if ((mmio_read_32(CPU_SEQ_CTL(core_pos)) & SEQ_CTL_EN) != 0U) {
 		return cpu_wake(mpidr, core_pos);
 	}
 
@@ -426,9 +414,7 @@ void plat_qti_pwr_domain_on_finish(int core_pos, const uint8_t *states)
 	plat_qti_gic_pcpu_init();
 	cpucp_clkdom_init();
 
-	if (ARRAY_SIZE(cpu_off_seq) != 0U) {
-		mmio_write_32(CPU_SEQ_CTL(core_pos), CPU_SEQ_CTL_RESET);
-	}
+	qti_pcu_cpu_disarm(core_pos);
 }
 
 /*
@@ -438,19 +424,11 @@ void plat_qti_pwr_domain_on_finish(int core_pos, const uint8_t *states)
  */
 void plat_qti_pwr_domain_off(const uint8_t *states)
 {
-	unsigned int core;
+	unsigned int core = plat_my_core_pos();
 
 	(void)states;
 
-	if (ARRAY_SIZE(cpu_off_seq) == 0U) {
-		return;
-	}
-
-	core = plat_my_core_pos();
-	mmio_write_32(CPU_SEQ_CTL(core),
-		      CPU_SEQ_CTL_START_ADDR(QTI_CPU_OFF_SEQ_START) |
-		      CPU_SEQ_CTL_PWR_STATE_IDX(QTI_LOCAL_STATE_DEEPOFF) |
-		      CPU_SEQ_CTL_EN);
+	qti_pcu_cpu_arm(core, QTI_PCU_PWR_IDX_DEEPOFF);
 	mmio_setbits_32(CPU_PCHANNEL_FSM_CTL(core), PCHANNEL_MASK_WAKEUP);
 }
 
