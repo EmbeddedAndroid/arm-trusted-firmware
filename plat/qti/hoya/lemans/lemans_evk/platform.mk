@@ -113,6 +113,7 @@ include drivers/qti/cmd_db/cmd_db.mk
 include drivers/qti/pdc/pdc.mk
 include drivers/qti/pwr_utils/pwr_utils.mk
 include drivers/qti/rpmh/rpmh.mk
+include drivers/qti/rsc/rsc.mk
 include drivers/qti/clock/clock.mk
 include drivers/qti/cpucp/cpucp.mk
 include drivers/qti/icb/icb.mk

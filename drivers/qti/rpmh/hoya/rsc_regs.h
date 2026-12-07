@@ -15,11 +15,7 @@
 
 #include <platform_def.h>
 
-/*
- * APSS RSC register base. Derived from the HW description:
- *   APSS_RSC_RSCC_RSCC_RSC_REG_BASE = QTI_APSS_HM_BASE + 0x00a00000
- */
-#define RSC_REG_BASE			(QTI_APSS_HM_BASE + 0x00a00000U)
+#define RSC_REG_BASE			QTI_APPS_RSC_BASE
 
 /* Per-DRV AMC-mode IRQ registers (DRV0). */
 #define RSC_AMC_IRQ_ENABLE_OFF		0xd00U
