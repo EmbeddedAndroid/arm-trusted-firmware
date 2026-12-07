@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <arch_helpers.h>
@@ -12,6 +13,7 @@
 #include <drivers/delay_timer.h>
 #include <drivers/qti/pcu/apss_regs.h>
 #include <drivers/qti/pcu/pcu.h>
+#include <drivers/qti/rsc/rsc.h>
 #include <lib/mmio.h>
 #include <lib/psci/psci.h>
 #include <lib/spinlock.h>
@@ -26,8 +28,8 @@
  * qti_plat.h. The secondary-core cold-boot bringup and reset-vector setup are
  * performed natively via the raw APSS IPM register sequence below. CPU_OFF
  * collapses the core through its IPM sequencer, loaded by the PCU driver.
- * Idle is CPU-level standby (WFI retention) only: the cluster and
- * system low-power modes (RSC/PDC) are not ported.
+ * Where the chipset has cluster sequences, CPU_SUSPEND also powers down cores
+ * and clusters, down to the apps RSC sleep sequence; otherwise idle is WFI.
  */
 
 #define CPU_HEAD_SWITCH_CTL(core)		(APSS_CPU_IPM(core) + \
@@ -46,6 +48,74 @@
 #define CTLER_STATUS_LPM_ENTER_COND		BIT_32(12)
 
 #define CPU_OFF_TIMEOUT_US			10000U
+
+/*
+ * Cores that have been powered on. The raw power-on of a core that never was
+ * cannot wake its cluster from power-down, so a cluster keeps its L3 up, and
+ * the system stays out of RSC sleep, until all of their cores have been on.
+ */
+static bool core_was_on[PLATFORM_CORE_COUNT];
+
+static bool cores_were_on(unsigned int first, unsigned int count)
+{
+	for (unsigned int i = first; i < first + count; i++) {
+		if (!core_was_on[i]) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static bool cluster_cores_were_on(unsigned int cluster)
+{
+	if (cluster == 0U) {
+		return cores_were_on(0U, PLAT_CLUSTER0_CORE_COUNT);
+	}
+
+	return cores_were_on(PLAT_CLUSTER0_CORE_COUNT, PLAT_CLUSTER1_CORE_COUNT);
+}
+
+static unsigned int cpu_pwr_idx(plat_local_state_t state)
+{
+	return (state == QTI_LOCAL_STATE_OFF) ? QTI_PCU_PWR_IDX_OFF :
+						QTI_PCU_PWR_IDX_DEEPOFF;
+}
+
+/*
+ * Arm the sequencers for the power-down of the calling core: its own, the L3
+ * of its cluster for the last core of a cluster and the apps RSC sleep
+ * sequence for the last core of the system.
+ */
+static void lpm_arm(const uint8_t *states, unsigned int pwr_idx)
+{
+	unsigned int cluster = plat_qti_my_cluster_pos();
+
+	qti_pcu_cpu_arm(plat_my_core_pos(), pwr_idx);
+
+	if ((states[QTI_PWR_LVL1] > PLAT_MAX_RET_STATE) &&
+	    cluster_cores_were_on(cluster)) {
+		qti_pcu_cluster_arm(cluster, QTI_PCU_PWR_IDX_DEEPOFF);
+	}
+
+	if ((states[QTI_PWR_LVL2] != QTI_LOCAL_STATE_RUN) &&
+	    cores_were_on(0U, PLATFORM_CORE_COUNT)) {
+		qti_rsc_set_mode(QTI_RSC_MODE_SS_SLEEP);
+	}
+}
+
+static void lpm_disarm(const uint8_t *states)
+{
+	if (states[QTI_PWR_LVL2] != QTI_LOCAL_STATE_RUN) {
+		qti_rsc_set_mode(QTI_RSC_MODE_IDLE);
+	}
+
+	if (states[QTI_PWR_LVL1] > PLAT_MAX_RET_STATE) {
+		qti_pcu_cluster_disarm(plat_qti_my_cluster_pos());
+	}
+
+	qti_pcu_cpu_disarm(plat_my_core_pos());
+}
 
 /* IPM and SAW4 block index of the gold cores. */
 #define GOLD_CLUSTER				1U
@@ -312,6 +382,8 @@ int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 	(void)warmboot_entry;
 
 	qti_pcu_init();
+	(void)qti_rsc_init();
+	core_was_on[plat_my_core_pos()] = true;
 
 	return PSCI_E_SUCCESS;
 }
@@ -405,45 +477,57 @@ int plat_qti_pwr_domain_on(u_register_t mpidr, int core_pos)
  * plat_qti_pwr_domain_on_finish - per-core setup once it has come online.
  *
  * Initialise the GIC redistributor for the core, request CPUCP to enable
- * the core's clock domain and disable the core sequencer armed at CPU_OFF.
+ * the core's clock domain and disable the sequencers armed at CPU_OFF.
  */
 void plat_qti_pwr_domain_on_finish(int core_pos, const uint8_t *states)
 {
-	(void)states;
-
 	plat_qti_gic_pcpu_init();
 	cpucp_clkdom_init();
 
-	qti_pcu_cpu_disarm(core_pos);
+	lpm_disarm(states);
+	core_was_on[core_pos] = true;
 }
 
 /*
  * Have the core sequencer collapse the core on the power-down request it
  * raises at its last WFI, with wake-ups masked so that an interrupt cannot
- * cut the collapse short. CPU_ON then powers it up again from off.
+ * cut the collapse short. CPU_ON then powers it up again from off. The last
+ * core of a cluster also takes the cluster down, once all its cores have
+ * been on.
  */
 void plat_qti_pwr_domain_off(const uint8_t *states)
 {
-	unsigned int core = plat_my_core_pos();
-
-	(void)states;
-
-	qti_pcu_cpu_arm(core, QTI_PCU_PWR_IDX_DEEPOFF);
-	mmio_setbits_32(CPU_PCHANNEL_FSM_CTL(core), PCHANNEL_MASK_WAKEUP);
+	lpm_arm(states, QTI_PCU_PWR_IDX_DEEPOFF);
+	mmio_setbits_32(CPU_PCHANNEL_FSM_CTL(plat_my_core_pos()),
+			PCHANNEL_MASK_WAKEUP);
 }
 
 /*
- * Idle power-down is not ported: no such state is advertised by
- * plat_qti_pm_idle_states(), so the suspend hooks are empty.
+ * A core suspended to a power-down state is collapsed by its sequencer on the
+ * power-down request of its last WFI and powered up on its wake-up event,
+ * back through the warm boot entry. The PDC stays up.
+ *
+ * The GIC CPU interface is off and the core marked asleep before that WFI,
+ * so a wake-up interrupt reaches the sequencer, not the core, and the WFI
+ * does not return on one. A WFI that returns anyway (a debug halt) panics in
+ * PSCI: these cores cannot abandon a power-down.
  */
 void plat_qti_pwr_domain_suspend(const uint8_t *states)
 {
-	(void)states;
+	if (states[QTI_PWR_LVL0] <= PLAT_MAX_RET_STATE) {
+		return;
+	}
+
+	lpm_arm(states, cpu_pwr_idx(states[QTI_PWR_LVL0]));
 }
 
 void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)
 {
-	(void)states;
+	if (states[QTI_PWR_LVL0] <= PLAT_MAX_RET_STATE) {
+		return;
+	}
+
+	lpm_disarm(states);
 }
 
 /*
@@ -459,19 +543,39 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle)
 /*
  * plat_qti_pm_idle_states - advertise the supported CPU idle states.
  *
- * Idle power-down is not implemented. Advertise only CPU-level standby
- * (retention), entered with a simple WFI and handled by
- * qti_cpu_standby(). This is "standard Arm WFI" CPU idle and is safe alongside
- * the OP-TEE SPD, which cannot tolerate the PSCI power-down abandon path that a
- * non-collapsing WFI would otherwise trigger.
+ * CPU-level standby is a WFI handled by qti_cpu_standby(). With cluster
+ * sequences and the apps RSC sleep sequence, the core, cluster and apps RSC
+ * level power-down states follow. None powers down PLAT_MAX_PWR_LVL, so
+ * SYSTEM_SUSPEND is not offered.
  */
 const unsigned int *plat_qti_pm_idle_states(void)
 {
-	static const unsigned int idle_states[] = {
+	static const unsigned int wfi_states[] = {
 		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_STB,
 				       PSTATE_TYPE_STANDBY),
 		0,
 	};
+	static const unsigned int lpm_states[] = {
+		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_STB,
+				       PSTATE_TYPE_STANDBY),
+		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_OFF,
+				       PSTATE_TYPE_POWERDOWN),
+		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_DEEPOFF,
+				       PSTATE_TYPE_POWERDOWN),
+		qti_make_pwrstate_lvl1(QTI_LOCAL_STATE_DEEPOFF,
+				       QTI_LOCAL_STATE_DEEPOFF,
+				       PSTATE_TYPE_POWERDOWN),
+		qti_make_pwrstate_lvl2(QTI_LOCAL_STATE_STB,
+				       QTI_LOCAL_STATE_DEEPOFF,
+				       QTI_LOCAL_STATE_DEEPOFF,
+				       PSTATE_TYPE_POWERDOWN),
+		0,
+	};
 
-	return idle_states;
+	if (qti_pcu_has_seq(QTI_PCU_SEQ_L3) &&
+	    qti_rsc_has_mode(QTI_RSC_MODE_SS_SLEEP)) {
+		return lpm_states;
+	}
+
+	return wfi_states;
 }

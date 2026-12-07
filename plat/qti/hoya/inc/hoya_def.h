@@ -32,8 +32,8 @@
 /* Local power state for power domains in Run state. */
 #define QTI_LOCAL_STATE_RUN		0
 /*
- * Local power state for clock-gating. Valid only for CPU and not cluster power
- * domains
+ * Local power state for clock-gating. At the RSC level, the apps RSC sleep
+ * sequence.
  */
 #define QTI_LOCAL_STATE_STB		1
 /*
@@ -118,6 +118,7 @@
 					PLAT_CLUSTER1_CORE_COUNT
 #else
 #define PLAT_CLUSTER0_CORE_COUNT	8
+#define PLAT_CLUSTER1_CORE_COUNT	0
 #define PLATFORM_CORE_COUNT		(PLAT_CLUSTER0_CORE_COUNT)
 #define PLAT_CLUSTER_CORE_COUNTS	PLAT_CLUSTER0_CORE_COUNT
 #endif
