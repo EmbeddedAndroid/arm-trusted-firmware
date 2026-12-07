@@ -6,6 +6,13 @@
 #ifndef MONACO_DEF_H
 #define MONACO_DEF_H
 
+/*
+ * Two clusters of four cores. The last power level of an OS-initiated idle
+ * state is in State ID bits [27:24].
+ */
+#define PLAT_CLUSTER_COUNT		2
+#define QTI_LAST_AT_PLVL_SHIFT		24
+
 #include <hoya_def.h>
 
 /*----------------------------------------------------------------------------*/
