@@ -6,6 +6,15 @@
 #ifndef LEMANS_DEF_H
 #define LEMANS_DEF_H
 
+/*
+ * The native backend describes the two clusters of four cores, and the last
+ * power level of an OS-initiated idle state is in State ID bits [27:24].
+ */
+#ifndef QTISECLIB_PATH
+#define PLAT_CLUSTER_COUNT		2
+#define QTI_LAST_AT_PLVL_SHIFT		24
+#endif
+
 #include <hoya_def.h>
 
 /*----------------------------------------------------------------------------*/
