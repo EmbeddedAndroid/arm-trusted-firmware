@@ -22,11 +22,10 @@
 
 #define QTI_LOCAL_PSTATE_MASK		((1 << QTI_LOCAL_PSTATE_WIDTH) - 1)
 
-#if PSCI_OS_INIT_MODE
-#define QTI_LAST_AT_PLVL_MASK		(QTI_LOCAL_PSTATE_MASK <<	\
-					 (QTI_LOCAL_PSTATE_WIDTH *	\
-					  (PLAT_MAX_PWR_LVL + 1)))
-#endif
+/* Last power level of an OS-initiated request, State ID bits [27:24]. */
+#define QTI_LAST_MAN_LEVEL_SHIFT	24
+#define QTI_LAST_MAN_LEVEL_MASK		(QTI_LOCAL_PSTATE_MASK <<	\
+					 QTI_LAST_MAN_LEVEL_SHIFT)
 
 /*******************************************************************************
  * QTI standard platform handler called to check the validity of the power
@@ -42,18 +41,22 @@ int qti_validate_power_state(unsigned int power_state,
 
 	assert(req_state);
 
+#if PSCI_OS_INIT_MODE
+	req_state->last_at_pwrlvl = (power_state & QTI_LAST_MAN_LEVEL_MASK) >>
+				    QTI_LAST_MAN_LEVEL_SHIFT;
+	if (req_state->last_at_pwrlvl > PLAT_MAX_PWR_LVL) {
+		return PSCI_E_INVALID_PARAMS;
+	}
+	power_state &= ~QTI_LAST_MAN_LEVEL_MASK;
+#endif
+
 	/*
 	 *  Currently we are using a linear search for finding the matching
 	 *  entry in the idle power state array. This can be made a binary
 	 *  search if the number of entries justify the additional complexity.
 	 */
 	for (i = 0; !!idle_states[i]; i++) {
-#if PSCI_OS_INIT_MODE
-		if ((power_state & ~QTI_LAST_AT_PLVL_MASK) ==
-		    idle_states[i])
-#else
 		if (power_state == idle_states[i])
-#endif
 			break;
 	}
 
@@ -70,9 +73,6 @@ int qti_validate_power_state(unsigned int power_state,
 		    QTI_LOCAL_PSTATE_MASK;
 		state_id >>= QTI_LOCAL_PSTATE_WIDTH;
 	}
-#if PSCI_OS_INIT_MODE
-	req_state->last_at_pwrlvl = state_id & QTI_LOCAL_PSTATE_MASK;
-#endif
 
 	return PSCI_E_SUCCESS;
 }
