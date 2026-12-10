@@ -10,6 +10,7 @@
 #define ORYON_V1_PERF_MIDR			U(0x510F0010)
 #define ORYON_V1_POWER_MIDR			U(0x510F0020)
 #define ORYON_V1_MIDR				U(0x515F0014)
+#define ORYON_V1_PN3_MIDR			U(0x510F0030)
 
 /*******************************************************************************
  * CPU Extended Control register specific definitions.

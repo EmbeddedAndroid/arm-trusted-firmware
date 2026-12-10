@@ -53,3 +53,6 @@ declare_cpu_ops oryon_v1, ORYON_V1_POWER_MIDR, \
 declare_cpu_ops oryon_v1, ORYON_V1_PERF_MIDR, \
 	oryon_v1_reset_func, \
 	oryon_v1_core_pwr_dwn
+declare_cpu_ops oryon_v1, ORYON_V1_PN3_MIDR, \
+	oryon_v1_reset_func, \
+	oryon_v1_core_pwr_dwn
