@@ -86,10 +86,18 @@ static uint64_t res_id_to_u64(const char *res_id)
 	return val;
 }
 
+/* Bytes of the mapped command DB past the header */
+#define CMD_DB_DATA_SIZE	\
+	((size_t)QTI_AOP_CMD_DB_SIZE - sizeof(struct cmd_db_header))
+
 /*
  * Look up a resource entry by its identifier string. On success returns a
  * pointer to the matching entry and, if @info_out is non-NULL, the owning
  * slave ID info block. Returns NULL when the resource is not found.
+ *
+ * The normal world can write the command DB and BL31 maps it as Device
+ * memory: read the offsets once and keep every access aligned and inside
+ * the mapping.
  */
 static const struct cmd_db_entry *cmd_db_find_entry(
 		const char *res_id,
@@ -100,6 +108,7 @@ static const struct cmd_db_entry *cmd_db_find_entry(
 	unsigned int idx;
 	const struct cmd_db_slv_id_info *info;
 	const struct cmd_db_entry *entry;
+	uint16_t slv_id, hdr_off, cnt;
 
 	if ((res_id == NULL) || (g_cmd_db == NULL)) {
 		return NULL;
@@ -109,15 +118,24 @@ static const struct cmd_db_entry *cmd_db_find_entry(
 
 	for (slv = 0U; slv < CMD_DB_MAX_SLV_ID; slv++) {
 		info = &g_cmd_db->slv_id_info[slv];
+		slv_id = info->slv_id;
+		hdr_off = info->header_offset;
+		cnt = info->cnt;
 
-		if ((info->slv_id < CMD_DB_SLV_ID_VALID_LOW) ||
-		    (info->slv_id > CMD_DB_SLV_ID_VALID_HIGH)) {
+		if ((slv_id < CMD_DB_SLV_ID_VALID_LOW) ||
+		    (slv_id > CMD_DB_SLV_ID_VALID_HIGH)) {
 			continue;
 		}
 
-		for (idx = 0U; idx < info->cnt; idx++) {
+		if (((hdr_off % sizeof(uint64_t)) != 0U) ||
+		    ((size_t)hdr_off + (size_t)cnt * sizeof(*entry) >
+		     CMD_DB_DATA_SIZE)) {
+			continue;
+		}
+
+		for (idx = 0U; idx < cnt; idx++) {
 			entry = (const struct cmd_db_entry *)
-				(g_cmd_db->data + info->header_offset +
+				(g_cmd_db->data + hdr_off +
 				 idx * sizeof(struct cmd_db_entry));
 
 			if (entry->res_id == key) {
@@ -150,23 +168,29 @@ int cmd_db_query_aux_data(const char *res_id, uint8_t *len, uint8_t *data)
 {
 	const struct cmd_db_slv_id_info *info = NULL;
 	const struct cmd_db_entry *entry;
-	const uint8_t *src;
+	size_t off;
 	uint32_t copy_len;
+	uint16_t ent_len;
 
 	if ((len == NULL) || (data == NULL)) {
 		return -1;
 	}
 
 	entry = cmd_db_find_entry(res_id, &info);
-	if ((entry == NULL) || (entry->len == 0U)) {
+	if (entry == NULL) {
+		return -1;
+	}
+
+	ent_len = entry->len;
+	off = (size_t)info->data_offset + entry->offset;
+	if ((ent_len == 0U) || (off + ent_len > CMD_DB_DATA_SIZE)) {
 		return -1;
 	}
 
 	/* Copy back at most what the caller's buffer can hold */
-	copy_len = (*len < entry->len) ? (uint32_t)*len : (uint32_t)entry->len;
+	copy_len = (*len < ent_len) ? (uint32_t)*len : (uint32_t)ent_len;
 
-	src = g_cmd_db->data + info->data_offset + entry->offset;
-	memcpy(data, src, copy_len);
+	memcpy(data, g_cmd_db->data + off, copy_len);
 
 	*len = (uint8_t)copy_len;
 	return 0;
