@@ -33,6 +33,11 @@ the FIP payload into the ``uefi`` partitions::
 Status
 ------
 
+- At setup BL31 hands the boot core over to CPUCP (an SCMI reset of the
+  boot core's domain on the secure channel, then WFI until CPUCP
+  acknowledges in its RISC-V spare register). Only then does CPUCP answer
+  the performance domain requests Linux sends for cpufreq. A CPUCP
+  firmware that never acknowledges hangs the boot there.
 - CPU_ON asks CPUCP, over its secure SCMI channel, to power a core up for
   its first start (power domain ``(cluster << 8) | core``), after powering
   the core's GIC redistributor; the core starts at the warm boot entry

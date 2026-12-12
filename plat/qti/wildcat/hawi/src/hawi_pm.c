@@ -53,11 +53,28 @@
 #define SCMI_PWR_DMN_PROTO_ID			0x11U
 #define SCMI_PWR_STATE_SET_MSG			0x4U
 #define SCMI_PWR_STATE_ON			0x0U
+#define SCMI_RESET_PROTO_ID			0x16U
+#define SCMI_RESET_MSG				0x4U
+#define SCMI_RESET_AUTONOMOUS			BIT_32(0)
+
+/*
+ * CPUCP reports its boot in a RISC-V spare register: READY once it waits
+ * for the boot core to hand over, HANDED_OVER once that is done.
+ */
+#define CPUCP_BOOT_STATE			0x1887e030U
+#define CPUCP_BOOT_STATE_READY			0xffU
+#define CPUCP_BOOT_STATE_HANDED_OVER		0xfdU
+/* Implementation-defined SCMI reset state 0x14 */
+#define CPUCP_HANDOVER_RESET_STATE		(BIT_32(31) | 0x14U)
+#define CPUCP_HANDOVER_TIMEOUT_US		100000U
 
 /* BL31 reaches the channel only through the device mapping. */
 CASSERT((CPUCP_SCMI_SEC_CH >= QTI_DEVICE_BASE) &&
 	(CPUCP_SCMI_SEC_CH + CPUCP_SCMI_CH_SIZE <=
 	 QTI_DEVICE_BASE + QTI_DEVICE_SIZE), assert_cpucp_scmi_ch_mapped);
+CASSERT((CPUCP_BOOT_STATE >= QTI_DEVICE_BASE) &&
+	(CPUCP_BOOT_STATE + 4U <= QTI_DEVICE_BASE + QTI_DEVICE_SIZE),
+	assert_cpucp_boot_state_mapped);
 
 static spinlock_t cpucp_lock;
 
@@ -136,6 +153,56 @@ static int cpucp_core_on(unsigned int cluster, unsigned int core)
 	}
 
 	return PSCI_E_SUCCESS;
+}
+
+/*
+ * CPUCP waits for the boot core to hand over at the end of its boot and
+ * serves the performance domains of the CPU clusters only after that. The
+ * boot core hands over with an autonomous reset of its own domain to a
+ * CPUCP specific state. BL31 calls this before it enables any interrupt.
+ */
+void plat_cpuss_config(void)
+{
+	uint64_t mpidr = read_mpidr_el1();
+	const uint32_t payload[] = {
+		((uint32_t)MPIDR_AFFLVL2_VAL(mpidr) << 8) |
+		(uint32_t)MPIDR_AFFLVL1_VAL(mpidr),
+		SCMI_RESET_AUTONOMOUS, CPUCP_HANDOVER_RESET_STATE,
+	};
+	uint64_t timeout = timeout_init_us(CPUCP_HANDOVER_TIMEOUT_US);
+	uint32_t state;
+	int32_t ret;
+
+	do {
+		state = mmio_read_32(CPUCP_BOOT_STATE);
+	} while ((state != CPUCP_BOOT_STATE_READY) &&
+		 (state != CPUCP_BOOT_STATE_HANDED_OVER) &&
+		 !timeout_elapsed(timeout));
+
+	if (state == CPUCP_BOOT_STATE_HANDED_OVER) {
+		return;
+	}
+	if (state != CPUCP_BOOT_STATE_READY) {
+		ERROR("CPUCP: not ready for the hand-over (0x%x)\n", state);
+		return;
+	}
+
+	ret = cpucp_scmi_xfer(SCMI_RESET_PROTO_ID, SCMI_RESET_MSG, payload,
+			      ARRAY_SIZE(payload));
+	if (ret != 0) {
+		ERROR("CPUCP: hand-over refused (%d)\n", ret);
+		return;
+	}
+
+	/*
+	 * Wait in WFI until CPUCP acknowledges: polling for it instead ends
+	 * in a SoC reset. A CPUCP that never acknowledges hangs the boot.
+	 */
+	dsbsy();
+	do {
+		wfi();
+		state = mmio_read_32(CPUCP_BOOT_STATE);
+	} while (state != CPUCP_BOOT_STATE_HANDED_OVER);
 }
 
 /*
