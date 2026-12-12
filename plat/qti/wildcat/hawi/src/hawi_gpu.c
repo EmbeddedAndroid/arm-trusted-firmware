@@ -116,6 +116,23 @@ static const uint32_t gdpm_seq[GDPM_SEQ_OPCODES] = {
 #define TSENS_MEASURE_PERIOD_SLOW	0x8U
 #define TSENS_TS_CONTROL_SLOW		0x100U
 
+/*
+ * GPU SMMU aperture (GPU CX): four slots the CP uses to reach GPU SMMU
+ * context banks, each holding the bank's offset in the GPU address space.
+ * The control enables the LPAC slot and turns the ECP snoop slot, enabled
+ * at reset, off; the GC slot is always enabled.
+ */
+#define GPU_SMMU_APERTURE_CTL		0x03d60008U
+#define GPU_SMMU_APERTURE_CTL_EN	0x2U
+#define GPU_SMMU_CB_BASE		0x03dc0000U
+#define GPU_SMMU_CB_SIZE		0x1000U
+#define GPU_SMMU_APERTURE_CBS		3U
+#define GPU_REG_OFFSET_MASK		0xfffffU
+
+static const uintptr_t gpu_smmu_aperture[] = {
+	0x03d60000U, 0x03d60004U, 0x03d6000cU, 0x03d60010U,
+};
+
 static spinlock_t gpu_lock;
 static bool gpu_gdpm_done;
 
@@ -280,6 +297,36 @@ int plat_qti_gpu_init_regs(uint32_t mask)
 	if ((mask & (GPU_BCL_EN | GPU_CLX_EN)) != 0U) {
 		NOTICE("GPU: BCL and CLX not set up (mask 0x%x)\n", mask);
 	}
+
+	return 0;
+}
+
+bool plat_qti_gpu_smmu_aperture_supported(void)
+{
+	return true;
+}
+
+static void gpu_smmu_aperture_set(uint32_t cb, uint32_t slot)
+{
+	if ((cb >= GPU_SMMU_APERTURE_CBS) ||
+	    (slot >= ARRAY_SIZE(gpu_smmu_aperture))) {
+		return;
+	}
+
+	mmio_write_32(gpu_smmu_aperture[slot],
+		      (GPU_SMMU_CB_BASE + cb * GPU_SMMU_CB_SIZE) &
+		      GPU_REG_OFFSET_MASK);
+}
+
+int plat_qti_gpu_smmu_aperture(const uint32_t pairs[4])
+{
+	spin_lock(&gpu_lock);
+	for (unsigned int i = 0U; i < 4U; i++) {
+		gpu_smmu_aperture_set(pairs[i] & 0xffU, (pairs[i] >> 8) & 0xffU);
+		gpu_smmu_aperture_set((pairs[i] >> 16) & 0xffU, pairs[i] >> 24);
+	}
+	mmio_write_32(GPU_SMMU_APERTURE_CTL, GPU_SMMU_APERTURE_CTL_EN);
+	spin_unlock(&gpu_lock);
 
 	return 0;
 }
