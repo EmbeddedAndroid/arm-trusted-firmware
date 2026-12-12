@@ -14,14 +14,19 @@
 #define QTI_PWR_LVL2				MPIDR_AFFLVL2
 #define QTI_PWR_LVL3				MPIDR_AFFLVL3
 
-/* Local power states: STB is a WFI; CPU_OFF uses the off states. */
+/*
+ * Local power states, numbered as in the power_state values of the device
+ * tree. STB is a WFI. In C4 the NCC powers the core down and keeps its
+ * context, and the core resumes after its WFI: to PSCI a retention state.
+ * CPU_OFF uses the off states.
+ */
 #define QTI_LOCAL_STATE_RUN			0
 #define QTI_LOCAL_STATE_STB			1
-#define QTI_LOCAL_STATE_RET			3
+#define QTI_LOCAL_STATE_C4			4
 #define QTI_LOCAL_STATE_OFF			6
 #define QTI_LOCAL_STATE_DEEPOFF			7
 
-#define PLAT_MAX_RET_STATE			QTI_LOCAL_STATE_RET
+#define PLAT_MAX_RET_STATE			QTI_LOCAL_STATE_C4
 #define PLAT_MAX_OFF_STATE			QTI_LOCAL_STATE_DEEPOFF
 
 /*
