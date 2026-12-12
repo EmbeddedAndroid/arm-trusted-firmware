@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2018, ARM Limited and Contributors. All rights reserved.
  * Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -29,6 +30,10 @@
 const mmap_region_t plat_qti_mmap[] = {
 	MAP_REGION_FLAT(QTI_DEVICE_BASE, QTI_DEVICE_SIZE,
 			MT_DEVICE | MT_RW | EL3_PAS),
+#ifdef QTI_LLCC_MPU_BASE
+	MAP_REGION_FLAT(QTI_LLCC_MPU_BASE, QTI_LLCC_MPU_SIZE,
+			MT_DEVICE | MT_RW | MT_SECURE),
+#endif
 #ifdef QTI_AOP_CMD_DB_BASE
 	MAP_REGION_FLAT(QTI_AOP_CMD_DB_BASE, QTI_AOP_CMD_DB_SIZE,
 			MT_NS | MT_RO | MT_EXECUTE_NEVER),
