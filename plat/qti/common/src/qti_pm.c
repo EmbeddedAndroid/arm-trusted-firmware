@@ -157,6 +157,11 @@ static void qti_node_power_off(const psci_power_state_t *target_state)
 
 static void qti_node_suspend(const psci_power_state_t *target_state)
 {
+	/* plat_qti_cpu_park() would wait for a CPU_ON that never comes. */
+	if ((PLAT_QTI_CPU_PARK != 0) && is_cpu_off(target_state)) {
+		ERROR("PSCI: power-down suspend with CPU_OFF parking\n");
+		panic();
+	}
 	plat_qti_pwr_domain_suspend((const uint8_t *)target_state->pwr_domain_state);
 	if (is_cpu_off(target_state)) {
 		/* Move the bark interrupt before this CPU disables its GIC interface. */
