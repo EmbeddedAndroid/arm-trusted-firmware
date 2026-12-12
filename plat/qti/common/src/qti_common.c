@@ -14,6 +14,7 @@
 #include <common/debug.h>
 #include <lib/mmio.h>
 #include <lib/smccc.h>
+#include <lib/spinlock.h>
 #include <lib/xlat_tables/xlat_tables_v2.h>
 #include <services/arm_arch_svc.h>
 
@@ -188,11 +189,15 @@ static inline void qti_align_mem_region(uintptr_t addr, size_t size,
 	*aligned_size = round_up(addr - *aligned_addr + size, PAGE_SIZE);
 }
 
+/* SMC handlers on several CPUs change the translation tables at runtime. */
+static spinlock_t qti_mmap_lock;
+
 int qti_mmap_add_dynamic_region(uintptr_t base_pa, size_t size,
 				unsigned int attr)
 {
 	uintptr_t aligned_pa;
 	size_t aligned_size;
+	int ret;
 
 	qti_align_mem_region(base_pa, size, &aligned_pa, &aligned_size);
 
@@ -201,14 +206,25 @@ int qti_mmap_add_dynamic_region(uintptr_t base_pa, size_t size,
 		return -EPERM;
 	}
 
-	return mmap_add_dynamic_region(aligned_pa, aligned_pa, aligned_size,
-				       attr);
+	spin_lock(&qti_mmap_lock);
+	ret = mmap_add_dynamic_region(aligned_pa, aligned_pa, aligned_size,
+				      attr);
+	spin_unlock(&qti_mmap_lock);
+
+	return ret;
 }
 
 int qti_mmap_remove_dynamic_region(uintptr_t base_va, size_t size)
 {
+	int ret;
+
 	qti_align_mem_region(base_va, size, &base_va, &size);
-	return mmap_remove_dynamic_region(base_va, size);
+
+	spin_lock(&qti_mmap_lock);
+	ret = mmap_remove_dynamic_region(base_va, size);
+	spin_unlock(&qti_mmap_lock);
+
+	return ret;
 }
 
 /*
