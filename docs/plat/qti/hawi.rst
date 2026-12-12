@@ -54,6 +54,14 @@ Status
 - BL31 services the secure APSS watchdog.
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMIC PON over the
   PMIC arbiter v8.
+- BL31 implements the SiP GPU register setup the Adreno driver asks for
+  before it starts the GMU: the software feature fuses (LPAC, ray tracing,
+  fast blend, MALU), the GPU slices the part has, the hardware frequency
+  limit, the CBCAST voltage notifications of the GFX, MXG, GBX and CX VRMs
+  (addresses from the RPMh command DB at 0x81c60000), the CX and MX GPU
+  droop monitors (GDPM) with the leakage values from the fuses, and the
+  routing of the eleven GPU temperature sensors of TSENS5. BCL and CLX
+  are not set up.
 - SMEM is the 4 MB region the device tree reserves at 0x82700000.
 - At cold boot BL31 sets LPASS up for the ADSP: it opens the LLCC LPI region
   (0xff800000, 8 MB) at the LPASS LPI AON MPU to the apps, non-secure and

@@ -75,6 +75,7 @@ PLAT_INCLUDES		:=	-Iinclude/plat/common/					\
 include lib/xlat_tables_v2/xlat_tables.mk
 include drivers/qti/chipinfo/chipinfo.mk
 include drivers/qti/smem/smem.mk
+include drivers/qti/cmd_db/cmd_db.mk
 PLAT_BL_COMMON_SOURCES	+=	common/desc_image_load.c				\
 				drivers/qti/crypto/rng.c				\
 				lib/bl_aux_params/bl_aux_params.c			\
@@ -112,6 +113,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_topology.c	\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_lpass.c	\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_pm.c		\
+				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_gpu.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer_stub.c			\
 				drivers/qti/sec_core/sec_core_stub.c

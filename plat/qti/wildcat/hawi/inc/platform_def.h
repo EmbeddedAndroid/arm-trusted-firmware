@@ -66,6 +66,10 @@
 #define QTI_DEVICE_BASE				0x1000
 #define QTI_DEVICE_SIZE				(0x1C000000 - QTI_DEVICE_BASE)
 
+/* RPMh command DB, set up by AOP */
+#define QTI_AOP_CMD_DB_BASE			0x81c60000
+#define QTI_AOP_CMD_DB_SIZE			0x00020000
+
 /* XBL places the SMEM table of contents in the last 4 KB of the 4 MB. */
 #define QTI_SMEM_BASE				0x82700000
 #define QTI_SMEM_SIZE				0x00400000
