@@ -114,6 +114,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_lpass.c	\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_pm.c		\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_gpu.c		\
+				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_qup.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer_stub.c			\
 				drivers/qti/sec_core/sec_core_stub.c

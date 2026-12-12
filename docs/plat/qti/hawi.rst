@@ -52,6 +52,12 @@ Status
   ``NCC_PWR_CFG1``, so idle cores stay in WFI and the cluster does not
   enter CL3Lite, CL3 or CL4.
 - BL31 services the secure APSS watchdog.
+- BL31 maps the serial engines and GPI channels of QUPv3 1 to 4 that the
+  device tree gives Linux in the wrapper VMIDMTs, to the HLOS VMIDs (3, and
+  0x16 for the GSI of a GPI channel), and enables a VMIDMT bank left
+  disabled, so that this DMA reaches the APPS SMMU on the streams the
+  device tree describes. Streams nobody maps keep the boot
+  firmware's handling, and the debug UART (QUPv3 1 SE7) stays unmapped.
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMIC PON over the
   PMIC arbiter v8.
 - BL31 implements the SiP GPU register setup the Adreno driver asks for

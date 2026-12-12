@@ -326,7 +326,3 @@ void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)
 
 	plat_qti_gic_pcpu_init();
 }
-
-void plat_qti_qup_init(void)
-{
-}
