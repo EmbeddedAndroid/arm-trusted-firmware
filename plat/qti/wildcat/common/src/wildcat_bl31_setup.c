@@ -20,6 +20,7 @@ void plat_qti_cpu_boot_setup(void)
 
 void plat_qti_bl31_setup_post(void)
 {
+	plat_qti_lpass_init();
 }
 
 /* panic() ends in plat_panic_handler(), which calls this: stop here. */
