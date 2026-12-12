@@ -46,11 +46,14 @@ Status
   ``CPUCP_SCMI_SEC_CH`` changed.
 - CPU_OFF parks the core in BL31 with its MMU off; CPU_ON releases it to the
   warm boot entry point.
-- CPU_SUSPEND accepts WFI only (``0x00000001``). SYSTEM_SUSPEND is not
-  offered.
+- CPU_SUSPEND accepts WFI (``0x00000001``) and core C4 (``0x00000004``),
+  both standby states. For C4 BL31 sets the core's ok2EnterC3 and
+  ok2EnterC4 bits in ``NCC_PWR_CFG1`` around the WFI: the NCC powers the
+  core down with its context saved and resumes it after the WFI on the next
+  interrupt. SYSTEM_SUSPEND is not offered.
 - BL31 clears the NCC core and cluster low-power enables it finds set in
-  ``NCC_PWR_CFG1``, so idle cores stay in WFI and the cluster does not
-  enter CL3Lite, CL3 or CL4.
+  ``NCC_PWR_CFG1``, so idle cores enter C4 only on a C4 request and the
+  cluster does not enter CL3Lite, CL3 or CL4.
 - BL31 services the secure APSS watchdog.
 - BL31 maps the serial engines and GPI channels of QUPv3 1 to 4 that the
   device tree gives Linux in the wrapper VMIDMTs, to the HLOS VMIDs (3, and

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <arch_helpers.h>
@@ -23,11 +24,15 @@
 
 #define NCC_PWR_CFG1				0x290U
 #define NCC_RVBAR				0x328U
+#define NCC_PWR_CTL3				0x410U
+#define NCC_PWR_CTL3_CORFRCCPURVBAR(core)	BIT_64(core)
 
 /*
  * NCC_PWR_CFG1 low-power enables: ok2EnterC3 (7:0) and ok2EnterC4 (15:8)
  * per core, ok2EnterCL3Lite, CL3 and CL4 (16, 17, 18) for the cluster.
  */
+#define NCC_PWR_CFG1_OK2ENTERC3(core)		BIT_64(core)
+#define NCC_PWR_CFG1_OK2ENTERC4(core)		BIT_64(8U + (core))
 #define NCC_PWR_CFG1_LPM_EN			GENMASK_64(18, 0)
 
 /*
@@ -77,6 +82,54 @@ CASSERT((CPUCP_BOOT_STATE >= QTI_DEVICE_BASE) &&
 	assert_cpucp_boot_state_mapped);
 
 static spinlock_t cpucp_lock;
+
+/*
+ * Serialises the read-modify-writes of NCC_PWR_CFG1 and NCC_PWR_CTL3 by the
+ * cores. CPUCP also sets a CorfrcCpuRvbar bit in NCC_PWR_CTL3, but only
+ * while it powers a core up for CPU_ON, which Linux does one core at a time.
+ */
+static spinlock_t ncc_lock;
+
+/*
+ * The boot firmware and CPUCP power a core up with its CorfrcCpuRvbar bit
+ * set, which vectors every power-up of the core to NCC_RVBAR, wake-ups from
+ * C4 included. Drop it once the core runs, so that a core woken from C4
+ * resumes after its WFI.
+ */
+static void ncc_core_resume_in_place(void)
+{
+	unsigned int core = (unsigned int)MPIDR_AFFLVL1_VAL(read_mpidr_el1());
+	uintptr_t ctl3 = PLAT_NCC_ARCH_BASE + NCC_PWR_CTL3;
+
+	spin_lock(&ncc_lock);
+	mmio_write_64(ctl3, mmio_read_64(ctl3) &
+		      ~NCC_PWR_CTL3_CORFRCCPURVBAR(core));
+	dsbsy();
+	spin_unlock(&ncc_lock);
+}
+
+/*
+ * C4: with its ok2EnterC3 and ok2EnterC4 bits set, the NCC saves the core's
+ * context and powers it down once it is in WFI, and powers it up and
+ * resumes it after the WFI on the next interrupt for the core. Both are
+ * only set around the WFI of a C4 request, so a WFI standby stays a WFI.
+ */
+static void ncc_core_c4_allow(bool allow)
+{
+	unsigned int core = (unsigned int)MPIDR_AFFLVL1_VAL(read_mpidr_el1());
+	uintptr_t cfg1 = PLAT_NCC_ARCH_BASE + NCC_PWR_CFG1;
+	uint64_t c3c4 = NCC_PWR_CFG1_OK2ENTERC3(core) |
+			NCC_PWR_CFG1_OK2ENTERC4(core);
+
+	spin_lock(&ncc_lock);
+	if (allow) {
+		mmio_setbits_64(cfg1, c3c4);
+	} else {
+		mmio_write_64(cfg1, mmio_read_64(cfg1) & ~c3c4);
+	}
+	dsbsy();
+	spin_unlock(&ncc_lock);
+}
 
 /*
  * Per core: started is set once the core has run (it is only written and
@@ -208,9 +261,10 @@ void plat_cpuss_config(void)
 /*
  * BL31 finds the core and cluster low-power enables set, which lets the
  * NCC take idle cores and the cluster into those states on its own. BL31
- * implements none of them and ends every idle request in WFI, so clear
- * them for the whole cluster. CPU_OFF parks cores in BL31 instead of
- * powering them down, so nothing sets them again.
+ * implements no cluster state and allows C3 and C4 to a core only around
+ * the WFI of a C4 request, so clear them for the whole cluster. CPU_OFF
+ * parks cores in BL31 instead of powering them down, so nothing else sets
+ * them again.
  */
 static void hawi_ncc_lpm_off(void)
 {
@@ -227,6 +281,8 @@ int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 
 	mmio_write_64(PLAT_NCC_ARCH_BASE + NCC_RVBAR, (uint64_t)warmboot_entry);
 	dsbsy();
+
+	ncc_core_resume_in_place();
 
 	return PSCI_E_SUCCESS;
 }
@@ -271,6 +327,7 @@ void plat_qti_pwr_domain_on_finish(int core_pos, const uint8_t *states)
 	(void)core_pos;
 	(void)states;
 
+	ncc_core_resume_in_place();
 	plat_qti_gic_pcpu_init();
 }
 
@@ -278,6 +335,8 @@ const unsigned int *plat_qti_pm_idle_states(void)
 {
 	static const unsigned int idle_states[] = {
 		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_STB,
+				       PSTATE_TYPE_STANDBY),
+		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_C4,
 				       PSTATE_TYPE_STANDBY),
 		0,
 	};
@@ -292,12 +351,16 @@ const qti_pstate_field_t *plat_qti_pstate_fields(void)
 
 void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
 {
-	(void)cpu_state;
+	if (cpu_state == QTI_LOCAL_STATE_C4) {
+		ncc_core_c4_allow(true);
+	}
 }
 
 void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state)
 {
-	(void)cpu_state;
+	if (cpu_state == QTI_LOCAL_STATE_C4) {
+		ncc_core_c4_allow(false);
+	}
 }
 
 void plat_qti_pwr_domain_off(const uint8_t *states)
