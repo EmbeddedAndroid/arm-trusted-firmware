@@ -35,6 +35,16 @@ void plat_qti_pwr_domain_off(const uint8_t *states)
 	qtiseclib_psci_node_power_off(states);
 }
 
+void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
+void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
 void plat_qti_pwr_domain_suspend(const uint8_t *states)
 {
 	qtiseclib_psci_node_suspend(states);

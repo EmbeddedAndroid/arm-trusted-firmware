@@ -75,6 +75,13 @@ void plat_qti_pwr_domain_off(const uint8_t *states);
 #if PLAT_QTI_CPU_PARK
 void __dead2 plat_qti_cpu_park(const psci_power_state_t *target_state);
 #endif
+/*
+ * Run around the WFI of every retention state, at any power level, outside
+ * the window in which non-secure interrupts are routed to EL3, with the core
+ * level state. Empty where the WFI standby is the only core retention state.
+ */
+void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state);
+void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state);
 void plat_qti_pwr_domain_suspend(const uint8_t *states);
 void plat_qti_pwr_domain_suspend_finish(const uint8_t *states);
 int  plat_qti_pwr_psci_init(uintptr_t warmboot_entry);
