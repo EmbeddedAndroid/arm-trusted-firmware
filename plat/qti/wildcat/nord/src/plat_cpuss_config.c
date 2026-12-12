@@ -67,3 +67,7 @@ void plat_cpuss_config(void)
 void plat_qti_lpass_init(void)
 {
 }
+
+void plat_qti_qup_init(void)
+{
+}

@@ -82,6 +82,8 @@ int  plat_qti_pwr_psci_init(uintptr_t warmboot_entry);
 void plat_qti_bl31_setup_post(void);
 /* Secure LPASS setup the ADSP needs, at cold boot after the SMEM driver */
 void plat_qti_lpass_init(void);
+/* Secure QUPv3 setup for the serial engines Linux drives, at cold boot */
+void plat_qti_qup_init(void);
 void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
 
 /*
