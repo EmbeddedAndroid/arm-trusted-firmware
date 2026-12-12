@@ -30,6 +30,13 @@
 #define PLAT_MAX_OFF_STATE			QTI_LOCAL_STATE_DEEPOFF
 
 /*
+ * Domain states of the device tree: CL5 in the four-bit cluster field, and
+ * SS3 (domain-sleep-0) as 0xc3 in the eight-bit system field, bits [15:8].
+ */
+#define QTI_DT_STATE_CL5			5
+#define QTI_DT_STATE_SS3			0xc3
+
+/*
  * CX rail, then one Oryon cluster of eight cores: MPIDR Aff2 is 0 and
  * Aff1 the core.
  */

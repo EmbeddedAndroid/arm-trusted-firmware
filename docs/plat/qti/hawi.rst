@@ -50,7 +50,9 @@ Status
   both standby states. For C4 BL31 sets the core's ok2EnterC3 and
   ok2EnterC4 bits in ``NCC_PWR_CFG1`` around the WFI: the NCC powers the
   core down with its context saved and resumes it after the WFI on the next
-  interrupt. SYSTEM_SUSPEND is not offered.
+  interrupt. In OS-initiated mode it also accepts the cluster and system
+  states of the device tree (``0x01000054`` and ``0x0200c354``) and enters
+  core C4 for them. SYSTEM_SUSPEND is not offered.
 - BL31 clears the NCC core and cluster low-power enables it finds set in
   ``NCC_PWR_CFG1``, so idle cores enter C4 only on a C4 request and the
   cluster does not enter CL3Lite, CL3 or CL4.

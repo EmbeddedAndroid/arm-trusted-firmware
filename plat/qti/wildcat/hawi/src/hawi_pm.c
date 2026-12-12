@@ -338,15 +338,42 @@ const unsigned int *plat_qti_pm_idle_states(void)
 				       PSTATE_TYPE_STANDBY),
 		qti_make_pwrstate_lvl0(QTI_LOCAL_STATE_C4,
 				       PSTATE_TYPE_STANDBY),
+		qti_make_pwrstate_lvl1(QTI_DT_STATE_CL5, QTI_LOCAL_STATE_C4,
+				       PSTATE_TYPE_STANDBY),
+		qti_make_pwrstate_lvl2(QTI_DT_STATE_SS3, QTI_DT_STATE_CL5,
+				       QTI_LOCAL_STATE_C4, PSTATE_TYPE_STANDBY),
 		0,
 	};
 
 	return idle_states;
 }
 
+/*
+ * The cluster and system states of the device tree are entered as core C4
+ * only, a shallower state, which PSCI allows: the cluster LPM is not armed.
+ * Both become C4 so that PSCI accepts them above cores in C4.
+ */
+static const qti_pstate_map_t hawi_cluster_states[] = {
+	{ .id = QTI_DT_STATE_CL5, .state = QTI_LOCAL_STATE_C4 },
+};
+
+static const qti_pstate_map_t hawi_system_states[] = {
+	{ .id = QTI_DT_STATE_SS3, .state = QTI_LOCAL_STATE_C4 },
+};
+
+static const qti_pstate_field_t hawi_pstate_fields[PLAT_MAX_PWR_LVL + 1] = {
+	[QTI_PWR_LVL0] = { .shift = 0U, .width = 4U },
+	[QTI_PWR_LVL1] = { .shift = 4U, .width = 4U,
+			   .map = hawi_cluster_states,
+			   .num_map = ARRAY_SIZE(hawi_cluster_states) },
+	[QTI_PWR_LVL2] = { .shift = 8U, .width = 8U,
+			   .map = hawi_system_states,
+			   .num_map = ARRAY_SIZE(hawi_system_states) },
+};
+
 const qti_pstate_field_t *plat_qti_pstate_fields(void)
 {
-	return NULL;
+	return hawi_pstate_fields;
 }
 
 void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
@@ -400,7 +427,8 @@ void plat_qti_pwr_domain_suspend(const uint8_t *states)
 
 void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)
 {
-	(void)states;
-
-	plat_qti_gic_pcpu_init();
+	/* A core back from a retention state kept its redistributor setup. */
+	if (is_local_state_off(states[QTI_PWR_LVL0]) != 0) {
+		plat_qti_gic_pcpu_init();
+	}
 }
