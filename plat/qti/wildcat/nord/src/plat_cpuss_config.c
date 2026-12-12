@@ -62,3 +62,8 @@ void plat_cpuss_config(void)
 {
 	plat_irq_config();
 }
+
+/* Nord does no LPASS setup in BL31. */
+void plat_qti_lpass_init(void)
+{
+}

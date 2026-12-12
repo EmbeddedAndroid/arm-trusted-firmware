@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2018, ARM Limited and Contributors. All rights reserved.
  * Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -63,6 +64,8 @@ void plat_qti_pwr_domain_suspend_finish(const uint8_t *states);
 int  plat_qti_pwr_psci_init(uintptr_t warmboot_entry);
 
 void plat_qti_bl31_setup_post(void);
+/* Secure LPASS setup the ADSP needs, at cold boot after the SMEM driver */
+void plat_qti_lpass_init(void);
 void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
 
 /*
