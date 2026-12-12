@@ -43,6 +43,9 @@ Status
   warm boot entry point.
 - CPU_SUSPEND accepts WFI only (``0x00000001``). SYSTEM_SUSPEND is not
   offered.
+- BL31 clears the NCC core and cluster low-power enables it finds set in
+  ``NCC_PWR_CFG1``, so idle cores stay in WFI and the cluster does not
+  enter CL3Lite, CL3 or CL4.
 - BL31 services the secure APSS watchdog.
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMIC PON over the
   PMIC arbiter v8.

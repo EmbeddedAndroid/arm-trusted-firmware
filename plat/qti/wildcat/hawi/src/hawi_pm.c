@@ -21,7 +21,14 @@
 #include <platform_def.h>
 #include <qti_plat.h>
 
+#define NCC_PWR_CFG1				0x290U
 #define NCC_RVBAR				0x328U
+
+/*
+ * NCC_PWR_CFG1 low-power enables: ok2EnterC3 (7:0) and ok2EnterC4 (15:8)
+ * per core, ok2EnterCL3Lite, CL3 and CL4 (16, 17, 18) for the cluster.
+ */
+#define NCC_PWR_CFG1_LPM_EN			GENMASK_64(18, 0)
 
 /*
  * CPUCP secure SCMI channel (shared memory transport, 1 KB), rung through
@@ -114,8 +121,24 @@ out:
 	return ret;
 }
 
+/*
+ * BL31 finds the core and cluster low-power enables set, which lets the
+ * NCC take idle cores and the cluster into those states on its own. BL31
+ * implements none of them and ends every idle request in WFI, so clear
+ * them for the whole cluster. CPU_OFF parks cores in BL31 instead of
+ * powering them down, so nothing sets them again.
+ */
+static void hawi_ncc_lpm_off(void)
+{
+	uintptr_t cfg = PLAT_NCC_ARCH_BASE + NCC_PWR_CFG1;
+
+	mmio_write_64(cfg, mmio_read_64(cfg) & ~NCC_PWR_CFG1_LPM_EN);
+	dsbsy();
+}
+
 int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 {
+	hawi_ncc_lpm_off();
 	hawi_cpu[plat_my_core_pos()].started = 1U;
 
 	mmio_write_64(PLAT_NCC_ARCH_BASE + NCC_RVBAR, (uint64_t)warmboot_entry);
