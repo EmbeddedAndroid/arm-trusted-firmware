@@ -109,6 +109,31 @@ void plat_qti_invoke_unhandled_isr(uint32_t id, void *handle);
  */
 const unsigned int *plat_qti_pm_idle_states(void);
 
+/*
+ * The field of one power level in the State ID of an idle power state, and
+ * the local power state of each field value that is not a PSCI local state
+ * itself: device tree State IDs that name hardware modes.
+ */
+typedef struct qti_pstate_map {
+	uint8_t id;
+	plat_local_state_t state;
+} qti_pstate_map_t;
+
+typedef struct qti_pstate_field {
+	uint8_t shift;
+	uint8_t width;
+	const qti_pstate_map_t *map;
+	size_t num_map;
+} qti_pstate_field_t;
+
+/*
+ * Backend-provided State ID layout of the idle power states, one field per
+ * power level from 0 to PLAT_MAX_PWR_LVL, or NULL when each level is a local
+ * power state of QTI_LOCAL_PSTATE_WIDTH bits from bit 0 up. The last level of
+ * an OS-initiated request is always in bits [27:24].
+ */
+const qti_pstate_field_t *plat_qti_pstate_fields(void);
+
 typedef struct chip_id_info {
 	uint16_t jtag_id;
 	uint16_t chipinfo_id;
