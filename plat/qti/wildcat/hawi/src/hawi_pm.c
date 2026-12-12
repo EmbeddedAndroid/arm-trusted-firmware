@@ -73,12 +73,19 @@ struct hawi_cpu_slot {
 
 static struct hawi_cpu_slot hawi_cpu[PLATFORM_CORE_COUNT];
 
-static int cpucp_core_on(unsigned int cluster, unsigned int core)
+/*
+ * Send one message on the CPUCP secure channel and wait for the reply.
+ * Returns the SCMI status of the reply, or -1 if the channel is busy, the
+ * reply does not come or CPUCP flags a transport error.
+ */
+static int32_t cpucp_scmi_xfer(uint32_t proto, uint32_t msg,
+			       const uint32_t *payload, unsigned int words)
 {
 	uintptr_t ch = CPUCP_SCMI_SEC_CH;
 	uint64_t timeout;
 	uint32_t sts;
-	int ret = PSCI_E_INTERN_FAIL;
+	int32_t ret = -1;
+	unsigned int i;
 
 	spin_lock(&cpucp_lock);
 	if ((mmio_read_32(ch + CPUCP_SCMI_CH_STATUS) &
@@ -86,12 +93,12 @@ static int cpucp_core_on(unsigned int cluster, unsigned int core)
 		goto out;
 	}
 
-	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD, 0U);
-	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD + 4U, (cluster << 8) | core);
-	mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD + 8U, SCMI_PWR_STATE_ON);
-	mmio_write_32(ch + CPUCP_SCMI_CH_HDR,
-		      SCMI_PWR_STATE_SET_MSG | (SCMI_PWR_DMN_PROTO_ID << 10));
-	mmio_write_32(ch + CPUCP_SCMI_CH_LEN, 16U);
+	for (i = 0U; i < words; i++) {
+		mmio_write_32(ch + CPUCP_SCMI_CH_PAYLOAD + (i * 4U),
+			      payload[i]);
+	}
+	mmio_write_32(ch + CPUCP_SCMI_CH_HDR, msg | (proto << 10));
+	mmio_write_32(ch + CPUCP_SCMI_CH_LEN, 4U + (words * 4U));
 	mmio_write_32(ch + CPUCP_SCMI_CH_FLAGS, 0U);
 	mmio_write_32(ch + CPUCP_SCMI_CH_STATUS, 0U);
 	dsbsy();
@@ -106,19 +113,29 @@ static int cpucp_core_on(unsigned int cluster, unsigned int core)
 	} while (!timeout_elapsed(timeout));
 
 	if (((sts & CPUCP_SCMI_CH_STATUS_FREE) != 0U) &&
-	    ((sts & CPUCP_SCMI_CH_STATUS_ERROR) == 0U) &&
-	    (mmio_read_32(ch + CPUCP_SCMI_CH_PAYLOAD) == 0U)) {
-		ret = PSCI_E_SUCCESS;
+	    ((sts & CPUCP_SCMI_CH_STATUS_ERROR) == 0U)) {
+		ret = (int32_t)mmio_read_32(ch + CPUCP_SCMI_CH_PAYLOAD);
 	}
 out:
 	spin_unlock(&cpucp_lock);
 
-	if (ret != PSCI_E_SUCCESS) {
+	return ret;
+}
+
+static int cpucp_core_on(unsigned int cluster, unsigned int core)
+{
+	const uint32_t payload[] = {
+		0U, (cluster << 8) | core, SCMI_PWR_STATE_ON,
+	};
+
+	if (cpucp_scmi_xfer(SCMI_PWR_DMN_PROTO_ID, SCMI_PWR_STATE_SET_MSG,
+			    payload, ARRAY_SIZE(payload)) != 0) {
 		ERROR("CPUCP: core %u power up failed, status 0x%x\n", core,
-		      mmio_read_32(ch + CPUCP_SCMI_CH_STATUS));
+		      mmio_read_32(CPUCP_SCMI_SEC_CH + CPUCP_SCMI_CH_STATUS));
+		return PSCI_E_INTERN_FAIL;
 	}
 
-	return ret;
+	return PSCI_E_SUCCESS;
 }
 
 /*
