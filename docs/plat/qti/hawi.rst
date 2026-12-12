@@ -73,6 +73,8 @@ Status
   droop monitors (GDPM) with the leakage values from the fuses, and the
   routing of the eleven GPU temperature sensors of TSENS5. BCL and CLX
   are not set up.
+- BL31 points the GPU SMMU aperture slots at the GPU SMMU context banks
+  the Adreno driver asks for through the SiP CP_SMMU_APERTURE call.
 - SMEM is the 4 MB region the device tree reserves at 0x82700000.
 - At cold boot BL31 sets LPASS up for the ADSP: it opens the LLCC LPI region
   (0xff800000, 8 MB) at the LPASS LPI AON MPU to the apps, non-secure and
