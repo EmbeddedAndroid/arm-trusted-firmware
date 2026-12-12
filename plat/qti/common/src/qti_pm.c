@@ -122,27 +122,38 @@ static void qti_cpu_power_on_finish(const psci_power_state_t *target_state)
 	}
 }
 
+/*
+ * Route non-secure interrupts to EL3 so that they end a retention WFI, and
+ * return the SCR_EL3 value that hands them back to the non-secure world.
+ * Route both IRQ and FIQ: GICv3 delivers NS Group 1 interrupts as FIQ, GICv2
+ * as IRQ.
+ */
+static u_register_t qti_route_ns_irqs_to_el3(void)
+{
+	u_register_t scr = read_scr_el3();
+
+	write_scr_el3(scr | SCR_IRQ_BIT | SCR_FIQ_BIT);
+	isb();
+
+	return scr;
+}
+
 static void qti_cpu_standby(plat_local_state_t cpu_state)
 {
 	u_register_t scr;
 
-	assert(cpu_state == QTI_LOCAL_STATE_STB);
+	assert((cpu_state >= QTI_LOCAL_STATE_STB) &&
+	       (cpu_state <= PLAT_MAX_RET_STATE));
 
-	/*
-	 * Enter standby retention with a WFI, routing non-secure interrupts to
-	 * EL3 to wake the CPU, then restore SCR_EL3 so they are handled in the
-	 * non-secure world. Route both IRQ and FIQ: GICv3 delivers NS Group 1
-	 * interrupts as FIQ, GICv2 as IRQ.
-	 */
-	scr = read_scr_el3();
-	write_scr_el3(scr | SCR_IRQ_BIT | SCR_FIQ_BIT);
-	isb();
+	plat_qti_cpu_retention_enter(cpu_state);
+	scr = qti_route_ns_irqs_to_el3();
 
 	dsb();
 	wfi();
 
 	write_scr_el3(scr);
 	isb();
+	plat_qti_cpu_retention_exit(cpu_state);
 }
 
 static void qti_node_power_off(const psci_power_state_t *target_state)
@@ -154,6 +165,9 @@ static void qti_node_power_off(const psci_power_state_t *target_state)
 		plat_qti_gic_cpuif_disable();
 	}
 }
+
+/* SCR_EL3 of each core in a retention state above the core level. */
+static u_register_t qti_retention_scr[PLATFORM_CORE_COUNT];
 
 static void qti_node_suspend(const psci_power_state_t *target_state)
 {
@@ -167,13 +181,24 @@ static void qti_node_suspend(const psci_power_state_t *target_state)
 		/* Move the bark interrupt before this CPU disables its GIC interface. */
 		qti_watchdog_set_target(QTI_WATCHDOG_CPU_SUSPEND);
 		plat_qti_gic_cpuif_disable();
+		return;
 	}
+
+	/* PSCI ends a retention state above the core level with a plain WFI. */
+	plat_qti_cpu_retention_enter(target_state->pwr_domain_state[QTI_PWR_LVL0]);
+	qti_retention_scr[plat_my_core_pos()] = qti_route_ns_irqs_to_el3();
 }
 
 static void qti_node_suspend_finish(const psci_power_state_t *target_state)
 {
 	const uint8_t *pwr_states =
 	    (const uint8_t *)target_state->pwr_domain_state;
+
+	if (!is_cpu_off(target_state)) {
+		write_scr_el3(qti_retention_scr[plat_my_core_pos()]);
+		isb();
+		plat_qti_cpu_retention_exit(pwr_states[QTI_PWR_LVL0]);
+	}
 	plat_qti_pwr_domain_suspend_finish(pwr_states);
 	if (is_cpu_off(target_state)) {
 		plat_qti_gic_cpuif_enable();

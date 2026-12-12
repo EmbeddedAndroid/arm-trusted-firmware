@@ -285,6 +285,16 @@ const unsigned int *plat_qti_pm_idle_states(void)
 	return idle_states;
 }
 
+void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
+void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
 void plat_qti_pwr_domain_off(const uint8_t *states)
 {
 	(void)states;

@@ -454,6 +454,16 @@ void plat_qti_pwr_domain_off(const uint8_t *states)
 	mmio_setbits_32(CPU_PCHANNEL_FSM_CTL(core), PCHANNEL_MASK_WAKEUP);
 }
 
+void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
+void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state)
+{
+	(void)cpu_state;
+}
+
 /*
  * Idle power-down is not ported: no such state is advertised by
  * plat_qti_pm_idle_states(), so the suspend hooks are empty.
