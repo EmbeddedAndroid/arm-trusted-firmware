@@ -326,8 +326,3 @@ void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)
 
 	plat_qti_gic_pcpu_init();
 }
-
-/* No LPASS setup in BL31 yet */
-void plat_qti_lpass_init(void)
-{
-}

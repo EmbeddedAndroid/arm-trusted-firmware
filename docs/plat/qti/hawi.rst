@@ -55,8 +55,14 @@ Status
 - SYSTEM_RESET and SYSTEM_OFF go through PS_HOLD and the PMIC PON over the
   PMIC arbiter v8.
 - SMEM is the 4 MB region the device tree reserves at 0x82700000.
-- TF-A programs no XPU, no SMMU and no PDC, and leaves the APSS SPI trigger
-  types as the boot firmware set them.
+- At cold boot BL31 sets LPASS up for the ADSP: it opens the LLCC LPI region
+  (0xff800000, 8 MB) at the LPASS LPI AON MPU to the apps, non-secure and
+  QAD 2 domains, adds the apps non-secure domain to the LLCC MPU resource
+  groups of the SMEM partitions shared with the ADSP or the CDSP (AND
+  broadcast instance ``0x34c60000``), hands the LPASS PDC_HM GDSC back to
+  its own control and releases the LPASS boot IMEM.
+- Besides those two MPUs, TF-A programs no XPU, no SMMU and no PDC, and
+  leaves the APSS SPI trigger types as the boot firmware set them.
 
 How to build
 ------------

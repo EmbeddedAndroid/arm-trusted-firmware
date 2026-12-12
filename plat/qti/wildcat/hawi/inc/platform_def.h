@@ -70,6 +70,10 @@
 #define QTI_SMEM_BASE				0x82700000
 #define QTI_SMEM_SIZE				0x00400000
 
+/* LLCC MPU, AND broadcast instance: programs the MPUs of all LLCC channels */
+#define QTI_LLCC_MPU_BASE			0x34c60000
+#define QTI_LLCC_MPU_SIZE			0x00003000
+
 /* PMIC arbiter v8; PS_HOLD is the PMK PON on bus 0, SID 0. */
 #define QTI_PMIC_ARB_BASE			0x0B000000UL
 #define SPMI_ARB_NUM_CHANNELS			2048U

@@ -102,6 +102,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/common/src/qti_bl31_setup.c		\
 				$(PLAT_PATH)/common/src/qti_gic_v3.c			\
 				$(PLAT_PATH)/common/src/qti_interrupt_svc.c		\
+				$(PLAT_PATH)/common/src/qti_llcc_mpu.c			\
 				$(PLAT_PATH)/common/src/qti_syscall.c			\
 				$(PLAT_PATH)/common/src/qti_sip_platform.c		\
 				$(PLAT_PATH)/common/src/qti_pm.c			\
@@ -109,6 +110,7 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_bl31_setup.c	\
 				$(PLAT_PATH)/wildcat/common/src/wildcat_plat_helpers.c \
 				$(PLAT_PATH)/wildcat/common/src/wildcat_topology.c	\
+				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_lpass.c	\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_pm.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
 				drivers/qti/qtimer/qtimer_stub.c			\
