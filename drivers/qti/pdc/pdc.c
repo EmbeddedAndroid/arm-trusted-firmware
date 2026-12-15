@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <stdint.h>
 
+#include <common/debug.h>
 #include <lib/mmio.h>
 #include <lib/utils_def.h>
 
@@ -64,6 +65,25 @@ static void pdc_target_init(void)
 	}
 }
 
+/* TEST: owner and DRV2 cfg readback, not for upstream. */
+static void pdc_test_dump(const char *when)
+{
+	static const uint32_t pins[] = { 0U, 2U, 6U, 165U, 168U, 189U };
+	uint32_t b;
+	uint32_t i;
+
+	NOTICE("PDC %s: nzdrv 0x%x\n", when,
+	       mmio_read_32(PDC_REG(PDC_BASE, PDC_IRQ_NONZERO_DRV_CFG_OFF)));
+	for (b = 0U; b < 7U; b++) {
+		NOTICE("PDC %s: bank%u 0x%x\n", when, b,
+		       mmio_read_32(PDC_REG(PDC_BASE, PDC_IRQ_OWNER_BANK_OFF(b))));
+	}
+	for (i = 0U; i < ARRAY_SIZE(pins); i++) {
+		NOTICE("PDC %s: drv2 cfg%u 0x%x\n", when, pins[i],
+		       mmio_read_32(PDC_BASE + 0x20110U + 4U * pins[i]));
+	}
+}
+
 void qti_pdc_init(void)
 {
 #if QTI_PDC_SEQ
@@ -72,5 +92,9 @@ void qti_pdc_init(void)
 #if QTI_PDC_TCS
 	pdc_tcs_initialize();
 #endif
+	NOTICE("PDC test dump start\n");
+	pdc_test_dump("before");
 	pdc_target_init();
+	pdc_test_dump("after");
+	NOTICE("PDC test dump done\n");
 }
