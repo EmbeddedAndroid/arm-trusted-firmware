@@ -12,6 +12,7 @@
 #include <common/debug.h>
 #include <drivers/arm/gicv3.h>
 #include <drivers/delay_timer.h>
+#include <drivers/qti/qtimer/qtimer_ncc.h>
 #include <lib/cassert.h>
 #include <lib/mmio.h>
 #include <lib/psci/psci.h>
@@ -22,6 +23,9 @@
 #include <platform_def.h>
 #include <qti_plat.h>
 
+#define NCC_BOOT_CFG1				0x260U
+#define NCC_BOOT_CFG1_SKIPARCHRESTORE		BIT_64(0)
+#define NCC_BOOT_CFG1_OK2ENTERCL5		BIT_64(10)
 #define NCC_PWR_CFG1				0x290U
 #define NCC_RVBAR				0x328U
 #define NCC_PWR_CTL3				0x410U
@@ -34,6 +38,44 @@
 #define NCC_PWR_CFG1_OK2ENTERC3(core)		BIT_64(core)
 #define NCC_PWR_CFG1_OK2ENTERC4(core)		BIT_64(8U + (core))
 #define NCC_PWR_CFG1_LPM_EN			GENMASK_64(18, 0)
+#define NCC_PWR_CFG1_OK2ENTERCL3		BIT_64(17)
+#define NCC_PWR_CFG1_OK2ENTERCL4		BIT_64(18)
+/* Software power-off of the CAG and CPU SRAM and logic, re-armed after CL5 */
+#define NCC_PWR_CFG1_OK2SWOFF			(BIT_64(37) | BIT_64(38) | \
+						 BIT_64(43) | BIT_64(44))
+/*
+ * Cluster LPM controls the downstream BL31 programs for CL5 on Hawi v2
+ * (TFA.XF.2.12-00141-HAWI-1). No register description is available here,
+ * so the names say where the values come from, not what the fields are.
+ */
+#define NCC_CL5_CFG				0x748U
+#define NCC_CL5_CFG_EN				GENMASK_64(17, 15)
+#define NCC_CL_LPM_CTRL_CL5_TRIG		0x18878040U
+#define NCC_CL_LPM_CTRL_PWRUP_WAKE		0x18878080U
+#define APSS_CL5_CFG				0x17952000U
+#define APSS_CL5_CFG_CLR			BIT_32(2)
+#define APSS_ALL_CORES_LPM			0x17953004U
+#define NCC_UDBG_CFG0				0x19830080U
+#define NCC_UDBG_CFG0_CLR			GENMASK_64(55, 50)
+#define NCC_UDBG_CFG9				0x198300c8U
+#define NCC_UDBG_CFG9_OVR			BIT_64(57)
+/* MPAM LLC partition defaults lost with the cluster in CL5 */
+#define NCC_MPAM_S_LLC0_PART_SEL		0x19860100U
+#define NCC_MPAM_S_LLC3_SLC_SCID		0x19863000U
+#define NCC_MPAM_NS_LLC0_PART_SEL		0x19870100U
+#define NCC_MPAM_NS_LLC3_SLC_SCID		0x19873000U
+
+/* CPUCP view of the cluster: the cluster in CL3 or deeper. */
+#define CPUCP_LPM_STATE_ON			0x0U
+#define CPUCP_LPM_STATE_CL3			0x13U
+#define CPUCP_LPM_STATE(prev, next)		(((prev) << 12) | (next))
+#define TIMER_DEADLINE_NONE			UINT64_MAX
+/* Cluster sleep timer range: a later deadline wakes the cluster early. */
+#define CL5_TIMER_MAX_S				3600U
+
+/* EL2 virtual timer (FEAT_VHE): no accessors in arch_helpers.h. */
+DEFINE_RENAME_SYSREG_RW_FUNCS(cnthv_ctl_el2, S3_4_C14_C3_1)
+DEFINE_RENAME_SYSREG_RW_FUNCS(cnthv_cval_el2, S3_4_C14_C3_2)
 
 /*
  * CPUCP secure SCMI channel (shared memory transport, 1 KB), rung through
@@ -83,6 +125,9 @@ CASSERT((CPUCP_BOOT_STATE >= QTI_DEVICE_BASE) &&
 
 static spinlock_t cpucp_lock;
 
+static int32_t cpucp_scmi_xfer(uint32_t proto, uint32_t msg,
+			       const uint32_t *payload, unsigned int words);
+
 /*
  * Serialises the read-modify-writes of NCC_PWR_CFG1 and NCC_PWR_CTL3 by the
  * cores. CPUCP also sets a CorfrcCpuRvbar bit in NCC_PWR_CTL3, but only
@@ -129,6 +174,217 @@ static void ncc_core_c4_allow(bool allow)
 	}
 	dsbsy();
 	spin_unlock(&ncc_lock);
+}
+
+/*
+ * The earliest deadline of the architected timers this core has enabled.
+ * They stop with the cluster in CL5, so the last core moves the earliest
+ * of all cores to the cluster sleep timer of the QTimer. Recorded on each
+ * C4 entry, also on the PSCI standby path that core-only requests take.
+ * shortcut: PSCI marks a core idle before the platform records its
+ * deadline, so a last core racing that window misses one deadline and the
+ * timer fires late, as with the downstream BL31.
+ */
+static uint64_t hawi_timer_deadline[PLATFORM_CORE_COUNT];
+
+static uint64_t core_timer_deadline(void)
+{
+	uint64_t deadline = TIMER_DEADLINE_NONE;
+
+	if ((read_cntp_ctl_el0() & CNTP_CTL_ENABLE_BIT) != 0U) {
+		deadline = MIN(deadline, read_cntp_cval_el0());
+	}
+	if ((read_cntv_ctl_el0() & CNTP_CTL_ENABLE_BIT) != 0U) {
+		deadline = MIN(deadline, read_cntv_cval_el0() +
+			       read_cntvoff_el2());
+	}
+	if ((read_cnthp_ctl_el2() & CNTHP_CTL_ENABLE_BIT) != 0U) {
+		deadline = MIN(deadline, read_cnthp_cval_el2());
+	}
+	if ((read_cnthv_ctl_el2() & CNTHP_CTL_ENABLE_BIT) != 0U) {
+		deadline = MIN(deadline, read_cnthv_cval_el2());
+	}
+
+	return deadline;
+}
+
+/* Set from cold boot on once the cluster sleep timer can be used. */
+static bool hawi_cl5_ready;
+
+/*
+ * Armed by the last core into the cluster idle state, disarmed by the first
+ * core out of C4. That core may come back through the PSCI standby path,
+ * which holds no PSCI lock and never calls the suspend finisher, so the
+ * state has its own lock and is torn down on every C4 exit.
+ */
+static spinlock_t cl5_lock;
+
+static struct {
+	bool armed;
+	bool timer;
+	bool cpucp;
+} hawi_cl5;
+
+static int cpucp_lpm_notify(uint32_t prev, uint32_t next)
+{
+	uint64_t mpidr = read_mpidr_el1();
+	const uint32_t payload[] = {
+		0U,
+		((uint32_t)MPIDR_AFFLVL2_VAL(mpidr) << 8) |
+		(uint32_t)MPIDR_AFFLVL1_VAL(mpidr),
+		CPUCP_LPM_STATE(prev, next),
+	};
+
+	return cpucp_scmi_xfer(SCMI_PWR_DMN_PROTO_ID, SCMI_PWR_STATE_SET_MSG,
+			       payload, ARRAY_SIZE(payload));
+}
+
+static bool cl5_timer_start(void)
+{
+	uint64_t deadline = TIMER_DEADLINE_NONE;
+	uint64_t now, freq, us;
+	unsigned int core, target = 0U;
+
+	for (core = 0U; core < PLATFORM_CORE_COUNT; core++) {
+		if (hawi_timer_deadline[core] < deadline) {
+			deadline = hawi_timer_deadline[core];
+			target = core;
+		}
+	}
+	if (deadline == TIMER_DEADLINE_NONE) {
+		return true;
+	}
+
+	freq = read_cntfrq_el0();
+	now = read_cntpct_el0();
+	if ((freq < 1000U) || (deadline <= now)) {
+		return false;
+	}
+	us = div_round_up(MIN(deadline - now, freq * CL5_TIMER_MAX_S) * 1000U,
+			  freq / 1000U);
+
+	if (qti_qtimer_ncc_cl_sleep_timer_start(QTI_TID_QTMR_FR3, us,
+						(u_register_t)target <<
+						MPIDR_AFF1_SHIFT) != 0) {
+		return false;
+	}
+	hawi_cl5.timer = true;
+
+	return true;
+}
+
+/*
+ * CL5 powers the cluster down with every core in C4, in the order of the
+ * downstream BL31: the CL5 permission, the timer, the cluster CL3 and CL4
+ * permissions, then CPUCP. A step that fails leaves the cluster in C4.
+ */
+static void cl5_enter(void)
+{
+	uintptr_t ncc = PLAT_NCC_ARCH_BASE;
+
+	if (!hawi_cl5_ready) {
+		return;
+	}
+
+	spin_lock(&cl5_lock);
+
+	mmio_setbits_64(ncc + NCC_BOOT_CFG1, NCC_BOOT_CFG1_OK2ENTERCL5);
+	if (!cl5_timer_start()) {
+		mmio_write_64(ncc + NCC_BOOT_CFG1, mmio_read_64(ncc + NCC_BOOT_CFG1) &
+			      ~NCC_BOOT_CFG1_OK2ENTERCL5);
+		spin_unlock(&cl5_lock);
+		return;
+	}
+	mmio_write_32(APSS_ALL_CORES_LPM, 1U);
+	dsbsy();
+
+	hawi_cl5.cpucp = (cpucp_lpm_notify(CPUCP_LPM_STATE_ON,
+					   CPUCP_LPM_STATE_CL3) == 0);
+
+	spin_lock(&ncc_lock);
+	mmio_setbits_64(ncc + NCC_PWR_CFG1, NCC_PWR_CFG1_OK2ENTERCL4 |
+			NCC_PWR_CFG1_OK2ENTERCL3);
+	spin_unlock(&ncc_lock);
+	mmio_setbits_64(ncc + NCC_CL5_CFG, NCC_CL5_CFG_EN);
+	dsbsy();
+	hawi_cl5.armed = true;
+	spin_unlock(&cl5_lock);
+}
+
+/* Downstream BL31 on Hawi v2 silicon, after CL5: set and clear. */
+static void udbg_ovr_pulse(void)
+{
+	mmio_setbits_64(NCC_UDBG_CFG9, NCC_UDBG_CFG9_OVR);
+	mmio_write_64(NCC_UDBG_CFG9, mmio_read_64(NCC_UDBG_CFG9) &
+		      ~NCC_UDBG_CFG9_OVR);
+}
+
+static void cl5_exit(void)
+{
+	uintptr_t ncc = PLAT_NCC_ARCH_BASE;
+	uint64_t cfg;
+
+	spin_lock(&cl5_lock);
+	if (!hawi_cl5.armed) {
+		spin_unlock(&cl5_lock);
+		return;
+	}
+
+	mmio_write_32(APSS_ALL_CORES_LPM, 0U);
+	cfg = mmio_read_64(ncc + NCC_BOOT_CFG1);
+	cfg &= ~NCC_BOOT_CFG1_OK2ENTERCL5;
+	mmio_write_64(ncc + NCC_BOOT_CFG1, cfg | NCC_BOOT_CFG1_SKIPARCHRESTORE);
+
+	if (hawi_cl5.timer) {
+		(void)qti_qtimer_ncc_cl_sleep_timer_cancel(QTI_TID_QTMR_FR3);
+		hawi_cl5.timer = false;
+	}
+
+	udbg_ovr_pulse();
+
+	mmio_write_32(NCC_MPAM_S_LLC0_PART_SEL, 0U);
+	mmio_write_32(NCC_MPAM_S_LLC3_SLC_SCID, 1U);
+	mmio_write_32(NCC_MPAM_NS_LLC0_PART_SEL, 0U);
+	mmio_write_32(NCC_MPAM_NS_LLC3_SLC_SCID, 1U);
+
+	spin_lock(&ncc_lock);
+	cfg = mmio_read_64(ncc + NCC_PWR_CFG1);
+	cfg &= ~(NCC_PWR_CFG1_OK2ENTERCL4 | NCC_PWR_CFG1_OK2ENTERCL3);
+	mmio_write_64(ncc + NCC_PWR_CFG1, cfg | NCC_PWR_CFG1_OK2SWOFF);
+	spin_unlock(&ncc_lock);
+	mmio_write_64(ncc + NCC_CL5_CFG, mmio_read_64(ncc + NCC_CL5_CFG) &
+		      ~NCC_CL5_CFG_EN);
+	dsbsy();
+
+	if (hawi_cl5.cpucp) {
+		(void)cpucp_lpm_notify(CPUCP_LPM_STATE_CL3, CPUCP_LPM_STATE_ON);
+		hawi_cl5.cpucp = false;
+	}
+	hawi_cl5.armed = false;
+	spin_unlock(&cl5_lock);
+}
+
+/* Cold boot set-up of the cluster LPM sequencer, as the downstream BL31. */
+static void cl5_init(void)
+{
+	unsigned int core;
+
+	mmio_write_32(NCC_CL_LPM_CTRL_CL5_TRIG, 1U);
+	mmio_write_32(NCC_CL_LPM_CTRL_PWRUP_WAKE, 0U);
+	mmio_clrbits_32(APSS_CL5_CFG, APSS_CL5_CFG_CLR);
+
+	mmio_setbits_64(NCC_UDBG_CFG9, NCC_UDBG_CFG9_OVR);
+	mmio_write_64(NCC_UDBG_CFG0, mmio_read_64(NCC_UDBG_CFG0) &
+		      ~NCC_UDBG_CFG0_CLR);
+	mmio_write_64(NCC_UDBG_CFG9, mmio_read_64(NCC_UDBG_CFG9) &
+		      ~NCC_UDBG_CFG9_OVR);
+	dsbsy();
+
+	for (core = 0U; core < PLATFORM_CORE_COUNT; core++) {
+		hawi_timer_deadline[core] = TIMER_DEADLINE_NONE;
+	}
+
+	hawi_cl5_ready = (qti_qtimer_ncc_cl_sleep_timer_init() == 0);
 }
 
 /*
@@ -277,6 +533,7 @@ static void hawi_ncc_lpm_off(void)
 int plat_qti_pwr_psci_init(uintptr_t warmboot_entry)
 {
 	hawi_ncc_lpm_off();
+	cl5_init();
 	hawi_cpu[plat_my_core_pos()].started = 1U;
 
 	mmio_write_64(PLAT_NCC_ARCH_BASE + NCC_RVBAR, (uint64_t)warmboot_entry);
@@ -349,9 +606,10 @@ const unsigned int *plat_qti_pm_idle_states(void)
 }
 
 /*
- * The cluster and system states of the device tree are entered as core C4
- * only, a shallower state, which PSCI allows: the cluster LPM is not armed.
- * Both become C4 so that PSCI accepts them above cores in C4.
+ * The cluster and system states of the device tree become C4 at their
+ * level: the NCC keeps the core context in CL5 too, so to PSCI they are
+ * retention states no deeper than the cores below them. The last core into
+ * the cluster state arms CL5; the system state adds nothing yet.
  */
 static const qti_pstate_map_t hawi_cluster_states[] = {
 	{ .id = QTI_DT_STATE_CL5, .state = QTI_LOCAL_STATE_C4 },
@@ -379,6 +637,7 @@ const qti_pstate_field_t *plat_qti_pstate_fields(void)
 void plat_qti_cpu_retention_enter(plat_local_state_t cpu_state)
 {
 	if (cpu_state == QTI_LOCAL_STATE_C4) {
+		hawi_timer_deadline[plat_my_core_pos()] = core_timer_deadline();
 		ncc_core_c4_allow(true);
 	}
 }
@@ -387,6 +646,8 @@ void plat_qti_cpu_retention_exit(plat_local_state_t cpu_state)
 {
 	if (cpu_state == QTI_LOCAL_STATE_C4) {
 		ncc_core_c4_allow(false);
+		hawi_timer_deadline[plat_my_core_pos()] = TIMER_DEADLINE_NONE;
+		cl5_exit();
 	}
 }
 
@@ -422,7 +683,10 @@ void __dead2 plat_qti_cpu_park(const psci_power_state_t *target_state)
 
 void plat_qti_pwr_domain_suspend(const uint8_t *states)
 {
-	(void)states;
+	hawi_timer_deadline[plat_my_core_pos()] = core_timer_deadline();
+	if (states[QTI_PWR_LVL1] == QTI_LOCAL_STATE_C4) {
+		cl5_enter();
+	}
 }
 
 void plat_qti_pwr_domain_suspend_finish(const uint8_t *states)

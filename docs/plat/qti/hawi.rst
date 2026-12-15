@@ -51,11 +51,17 @@ Status
   ok2EnterC4 bits in ``NCC_PWR_CFG1`` around the WFI: the NCC powers the
   core down with its context saved and resumes it after the WFI on the next
   interrupt. In OS-initiated mode it also accepts the cluster and system
-  states of the device tree (``0x01000054`` and ``0x0200c354``) and enters
-  core C4 for them. SYSTEM_SUSPEND is not offered.
+  states of the device tree (``0x01000054`` and ``0x0200c354``). For the
+  cluster state the last core allows the NCC cluster CL5 power-down: it
+  moves the earliest architected timer deadline of the cluster to the
+  QTimer frame 3 cluster sleep timer and notifies CPUCP; the first core out
+  restores the MPAM LLC defaults CL5 loses. The system state adds nothing
+  to CL5. SYSTEM_SUSPEND is not offered.
 - BL31 clears the NCC core and cluster low-power enables it finds set in
   ``NCC_PWR_CFG1``, so idle cores enter C4 only on a C4 request and the
-  cluster does not enter CL3Lite, CL3 or CL4.
+  cluster enters CL5 only on a cluster state request.
+- BL31 owns QTimer frames 2 to 5 (secure timer and cluster sleep timers);
+  frames 0, 1 and 6 stay accessible to the non-secure world.
 - BL31 services the secure APSS watchdog.
 - BL31 gives the apps PDC inputs to the HLOS DRV (DRV2), except the two
   trustzone SPMI inputs and the LPASS watchdog, which stay with DRV0, so
