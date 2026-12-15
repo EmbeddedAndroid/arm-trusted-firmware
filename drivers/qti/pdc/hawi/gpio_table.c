@@ -1,0 +1,161 @@
+/*
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+#include <drivers/qti/pdc/pdc_internal.h>
+#include <lib/utils_def.h>
+
+/*
+ * GPIO mux ports 0 to 95 of the SM8975 apps PDC (inputs 100 to 195),
+ * forwarded to GIC SPI 356 + port, all owned by the HLOS DRV. The
+ * comment names the GPIO that Linux routes to the port.
+ */
+struct pdc_gpio_mapping g_pdc_gpio_mapping[] = {
+	/* Mux 0 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 388 }, /* GPIO 133 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 389 }, /* GPIO 35 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 390 }, /* GPIO 202 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 391 }, /* GPIO 203 */
+
+	/* Mux 4 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 392 }, /* GPIO 55 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 393 }, /* GPIO 0 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 394 }, /* GPIO 4 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 395 }, /* GPIO 7 */
+
+	/* Mux 8 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 396 }, /* GPIO 8 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 397 }, /* GPIO 11 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 398 }, /* GPIO 64 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 399 }, /* GPIO 99 */
+
+	/* Mux 12 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 400 }, /* GPIO 19 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 401 }, /* GPIO 3 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 402 }, /* GPIO 51 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 403 }, /* GPIO 12 */
+
+	/* Mux 16 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 404 }, /* GPIO 16 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 405 }, /* GPIO 23 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 406 }, /* GPIO 24 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 407 }, /* GPIO 27 */
+
+	/* Mux 20 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 408 }, /* GPIO 158 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 409 }, /* GPIO 213 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 410 }, /* GPIO 155 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 411 }, /* GPIO 65 */
+
+	/* Mux 24 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 412 }, /* GPIO 63 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 413 }, /* GPIO 28 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 414 }, /* GPIO 31 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 415 }, /* GPIO 32 */
+
+	/* Mux 28 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 416 }, /* GPIO 36 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 417 }, /* GPIO 39 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 418 }, /* GPIO 43 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 419 }, /* GPIO 15 */
+
+	/* Mux 32 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 420 }, /* GPIO 67 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 421 }, /* GPIO 97 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 422 }, /* GPIO 84 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 423 }, /* GPIO 48 */
+
+	/* Mux 36 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 424 }, /* GPIO 57 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 425 }, /* GPIO 58 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 426 }, /* GPIO 59 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 427 }, /* GPIO 60 */
+
+	/* Mux 40 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 428 }, /* GPIO 205 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 429 }, /* GPIO 17 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 430 }, /* GPIO 162 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 431 }, /* GPIO 18 */
+
+	/* Mux 44 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 432 }, /* GPIO 188 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 433 }, /* GPIO 61 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 434 }, /* GPIO 68 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 435 }, /* GPIO 69 */
+
+	/* Mux 48 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 436 }, /* GPIO 77 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 437 }, /* GPIO 78 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 438 }, /* GPIO 98 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 439 }, /* GPIO 75 */
+
+	/* Mux 52 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 440 }, /* GPIO 186 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 441 }, /* GPIO 129 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 442 }, /* GPIO 47 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 443 }, /* GPIO 79 */
+
+	/* Mux 56 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 444 }, /* GPIO 80 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 445 }, /* GPIO 81 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 446 }, /* GPIO 82 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 447 }, /* GPIO 85 */
+
+	/* Mux 60 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 448 }, /* GPIO 86 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 449 }, /* GPIO 87 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 450 }, /* GPIO 88 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 451 }, /* GPIO 95 */
+
+	/* Mux 64 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 452 }, /* GPIO 96 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 453 }, /* GPIO 101 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 454 }, /* GPIO 102 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 455 }, /* GPIO 103 */
+
+	/* Mux 68 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 456 }, /* GPIO 104 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 457 }, /* GPIO 120 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 458 }, /* GPIO 123 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 459 }, /* GPIO 125 */
+
+	/* Mux 72 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 460 }, /* GPIO 144 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 461 }, /* GPIO 146 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 462 }, /* GPIO 151 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 463 }, /* GPIO 152 */
+
+	/* Mux 76 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 464 }, /* GPIO 164 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 465 }, /* GPIO 165 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 466 }, /* GPIO 167 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 467 }, /* GPIO 168 */
+
+	/* Mux 80 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 468 }, /* GPIO 174 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 469 }, /* GPIO 177 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 470 }, /* GPIO 179 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 471 }, /* GPIO 183 */
+
+	/* Mux 84 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 472 }, /* GPIO 184 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 473 }, /* GPIO 185 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 474 }, /* GPIO 209 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 475 }, /* GPIO 216 */
+
+	/* Mux 88 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 476 }, /* GPIO 221 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 477 }, /* GPIO 222 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 478 }, /* GPIO 223 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 479 }, /* GPIO 224 */
+
+	/* Mux 92 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 480 }, /* GPIO 225 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 481 }, /* no GPIO */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 482 }, /* no GPIO */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 483 }, /* no GPIO */
+};
+
+const uint32_t g_pdc_gpio_mapping_size = ARRAY_SIZE(g_pdc_gpio_mapping);

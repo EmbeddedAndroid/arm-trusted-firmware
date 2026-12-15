@@ -52,6 +52,11 @@ Status
   ``NCC_PWR_CFG1``, so idle cores stay in WFI and the cluster does not
   enter CL3Lite, CL3 or CL4.
 - BL31 services the secure APSS watchdog.
+- BL31 gives the apps PDC inputs to the HLOS DRV (DRV2), except the two
+  trustzone SPMI inputs and the LPASS watchdog, which stay with DRV0, so
+  that the interrupt type and enable Linux programs through the DRV2
+  window take effect. It leaves the PDC sequencer, TCSes and enable as
+  the boot chain leaves them.
 - BL31 maps the serial engines and GPI channels of QUPv3 1 to 4 that the
   device tree gives Linux in the wrapper VMIDMTs, to the HLOS VMIDs (3, and
   0x16 for the GSI of a GPI channel), and enables a VMIDMT bank left

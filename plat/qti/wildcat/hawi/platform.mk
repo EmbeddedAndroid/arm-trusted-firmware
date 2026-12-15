@@ -128,4 +128,11 @@ include drivers/qti/watchdog/watchdog.mk
 QTI_PMIC_ARB_VERSION			:=	pmicarb8
 include drivers/qti/pmic/pmic.mk
 
+# Owners only: the apps PDC sequencer, TCSes and enable stay as the boot
+# chain leaves them.
+QTI_PDC_SEQ				:=	0
+QTI_PDC_TCS				:=	0
+QTI_PDC_IRQ_OWNER_BANKED		:=	1
+include drivers/qti/pdc/pdc.mk
+
 include $(PLAT_PATH)/common/qti_spmd.mk

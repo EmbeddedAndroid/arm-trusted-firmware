@@ -1,0 +1,168 @@
+/*
+ * Copyright (c) 2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+#include <drivers/qti/pdc/pdc_internal.h>
+#include <lib/utils_def.h>
+
+/*
+ * Direct inputs 0 to 99 of the SM8975 apps PDC, each forwarded to GIC SPI
+ * 256 + input. The HLOS DRV owns all but the two trustzone SPMI inputs
+ * and the LPASS watchdog, which stay with DRV0 as the stock firmware
+ * leaves them.
+ */
+struct pdc_interrupt_mapping g_pdc_interrupt_mapping[] = {
+	/* Bit 0 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 288 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 289 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV0 }, 290 }, /* ee1_apps_trustzone_spmi_periph_irq_0 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 291 },
+
+	/* Bit 4 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV0 }, 292 }, /* ee1_apps_trustzone_spmi_periph_irq_1 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 293 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV0 }, 294 }, /* wdog_exp_irq_mx */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 295 },
+
+	/* Bit 8 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 296 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 297 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 298 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 299 },
+
+	/* Bit 12 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 300 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 301 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 302 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 303 },
+
+	/* Bit 16 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 304 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 305 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 306 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 307 },
+
+	/* Bit 20 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 308 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 309 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 310 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 311 },
+
+	/* Bit 24 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 312 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 313 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 314 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 315 },
+
+	/* Bit 28 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 316 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 317 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 318 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 319 },
+
+	/* Bit 32 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 320 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 321 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 322 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 323 },
+
+	/* Bit 36 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 324 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 325 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 326 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 327 },
+
+	/* Bit 40 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 328 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 329 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 330 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 331 },
+
+	/* Bit 44 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 332 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 333 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 334 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 335 },
+
+	/* Bit 48 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 336 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 337 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 338 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 339 },
+
+	/* Bit 52 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 340 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 341 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 342 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 343 },
+
+	/* Bit 56 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 344 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 345 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 346 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 347 },
+
+	/* Bit 60 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 348 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 349 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 350 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 351 },
+
+	/* Bit 64 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 352 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 353 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 354 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 355 },
+
+	/* Bit 68 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 356 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 357 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 358 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 359 },
+
+	/* Bit 72 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 360 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 361 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 362 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 363 },
+
+	/* Bit 76 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 364 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 365 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 366 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 367 },
+
+	/* Bit 80 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 368 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 369 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 370 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 371 },
+
+	/* Bit 84 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 372 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 373 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 374 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 375 },
+
+	/* Bit 88 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 376 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 377 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 378 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 379 },
+
+	/* Bit 92 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 380 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 381 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 382 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 383 },
+
+	/* Bit 96 */
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 384 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 385 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 386 },
+	{ { TRIGGER_RISING_EDGE, PDC_DRV2 }, 387 },
+};
+
+const uint32_t g_pdc_interrupt_table_size = ARRAY_SIZE(g_pdc_interrupt_mapping);

@@ -78,6 +78,9 @@
 #define QTI_LLCC_MPU_BASE			0x34c60000
 #define QTI_LLCC_MPU_SIZE			0x00003000
 
+/* AOSS; the apps PDC is at 0x0b200000. */
+#define QTI_AOSS_BASE				0x0b000000
+
 /* PMIC arbiter v8; PS_HOLD is the PMK PON on bus 0, SID 0. */
 #define QTI_PMIC_ARB_BASE			0x0B000000UL
 #define SPMI_ARB_NUM_CHANNELS			2048U
