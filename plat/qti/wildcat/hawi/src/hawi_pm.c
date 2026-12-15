@@ -80,6 +80,22 @@
 /* Cores whose C4 completes the all-cores-in-LPM mask, as the binary reads */
 #define APSS_ALL_CORES_LPM_MASK			0x3U
 
+/*
+ * TEST: CL5 counts for Linux in the non-secure QTimer frame 6 (disabled in
+ * the device tree): CNTP_CVAL lo = exits that found the MPAM LLC3 SCID
+ * defaults reset (the cluster was powered down), hi = exits of an armed
+ * CL5; CNTV_CVAL lo = cluster requests reaching cl5_enter, hi = requests
+ * not armed because a core was not in C4. devmem 0x1781d020/24/30/34.
+ */
+#define TEST_CL5_FRAME6			0x1781d000U
+#define TEST_CL5_LOST			(TEST_CL5_FRAME6 + 0x20U)
+#define TEST_CL5_EXITS			(TEST_CL5_FRAME6 + 0x24U)
+#define TEST_CL5_REQS			(TEST_CL5_FRAME6 + 0x30U)
+#define TEST_CL5_SKIPS			(TEST_CL5_FRAME6 + 0x34U)
+#define TEST_CL5_FRAME6_CTL		(TEST_CL5_FRAME6 + 0x2cU)
+#define TEST_QTIMER_ACR6		0x17810058U
+static uint32_t test_cl5_lost, test_cl5_exits, test_cl5_reqs, test_cl5_skips;
+
 /* CPUCP view of the cluster: the cluster in CL3 or deeper. */
 #define CPUCP_LPM_STATE_ON			0x0U
 #define CPUCP_LPM_STATE_CL3			0x13U
@@ -345,8 +361,10 @@ static void cl5_enter(void)
 
 	spin_lock(&cl5_lock);
 	spin_lock(&ncc_lock);
+	mmio_write_32(TEST_CL5_REQS, ++test_cl5_reqs);
 	if (hawi_cl5.armed ||
 	    (r1_c4_mask != GENMASK_32(PLATFORM_CORE_COUNT - 1U, 0U))) {
+		mmio_write_32(TEST_CL5_SKIPS, ++test_cl5_skips);
 		spin_unlock(&ncc_lock);
 		spin_unlock(&cl5_lock);
 		return;
@@ -409,6 +427,13 @@ static void cl5_exit(void)
 		return;
 	}
 	spin_lock(&ncc_lock);
+	test_cl5_exits++;
+	if (((mmio_read_32(NCC_MPAM_S_LLC3_SLC_SCID) & 0x3fU) != 1U) ||
+	    ((mmio_read_32(NCC_MPAM_NS_LLC3_SLC_SCID) & 0x3fU) != 1U)) {
+		test_cl5_lost++;
+	}
+	mmio_write_32(TEST_CL5_LOST, test_cl5_lost);
+	mmio_write_32(TEST_CL5_EXITS, test_cl5_exits);
 	cl5_exit_regs(true);
 	spin_unlock(&ncc_lock);
 	hawi_cl5.armed = false;
@@ -459,6 +484,12 @@ static void cl5_init(void)
 	spin_lock(&ncc_lock);
 	cl5_exit_regs(false);
 	spin_unlock(&ncc_lock);
+	mmio_write_32(TEST_QTIMER_ACR6, 0x3fU);
+	mmio_write_32(TEST_CL5_FRAME6_CTL, 0U);
+	mmio_write_32(TEST_CL5_LOST, 0U);
+	mmio_write_32(TEST_CL5_EXITS, hawi_cl5_ready ? 0U : 0xdeadU);
+	mmio_write_32(TEST_CL5_REQS, 0U);
+	mmio_write_32(TEST_CL5_SKIPS, 0U);
 	dsbsy();
 	r1_dump("init");
 }
