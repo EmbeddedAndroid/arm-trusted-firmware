@@ -66,7 +66,9 @@ static void pdc_target_init(void)
 
 void qti_pdc_init(void)
 {
+#if QTI_PDC_SEQ
 	pdc_seq_sys_init();
+#endif
 #if QTI_PDC_TCS
 	pdc_tcs_initialize();
 #endif

@@ -8,6 +8,11 @@
 
 $(eval $(call add_define,QTI_PDC_ENABLED))
 
+# Set to 0 where BL31 leaves the apps PDC sequencer to the boot chain and
+# the AOP.
+QTI_PDC_SEQ ?= 1
+$(eval $(call add_define,QTI_PDC_SEQ))
+
 # Set to 0 where the AOP programs the apps PDC sleep and wake TCSes.
 QTI_PDC_TCS ?= 1
 $(eval $(call add_define,QTI_PDC_TCS))
@@ -35,10 +40,14 @@ PLAT_INCLUDES += \
 
 BL31_SOURCES += \
 	$(PDC_DRV_PATH)/pdc.c					\
-	$(PDC_DRV_PATH)/pdc_seq.c				\
-	$(PDC_SEQ_CFG)						\
 	$(PDC_TABLES)/interrupt_table.c				\
 	$(PDC_TABLES)/gpio_table.c
+
+ifeq ($(QTI_PDC_SEQ),1)
+BL31_SOURCES += \
+	$(PDC_DRV_PATH)/pdc_seq.c				\
+	$(PDC_SEQ_CFG)
+endif
 
 ifeq ($(QTI_PDC_TCS),1)
 BL31_SOURCES += \
