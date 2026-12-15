@@ -70,7 +70,8 @@ PLAT_INCLUDES		:=	-Iinclude/plat/common/					\
 				-I${PLAT_PATH}/wildcat/common/inc			\
 				-I${PLAT_PATH}/wildcat/common/inc/$(ARCH)		\
 				-I${PLAT_PATH}/common/inc				\
-				-I${PLAT_PATH}/common/inc/$(ARCH)
+				-I${PLAT_PATH}/common/inc/$(ARCH)			\
+				-Iinclude/drivers/qti/qtimer/${CHIPSET}
 
 include lib/xlat_tables_v2/xlat_tables.mk
 include drivers/qti/chipinfo/chipinfo.mk
@@ -116,8 +117,13 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_gpu.c		\
 				$(PLAT_PATH)/wildcat/${CHIPSET}/src/hawi_qup.c		\
 				drivers/qti/accesscontrol/access_control_stub.c		\
-				drivers/qti/qtimer/qtimer_stub.c			\
+				drivers/qti/qtimer/qtimer.c				\
+				drivers/qti/qtimer/qtimer_ncc.c				\
+				$(PLAT_PATH)/common/src/qti_qtimer_platform.c		\
 				drivers/qti/sec_core/sec_core_stub.c
+
+QTI_USE_NCC_QTIMER			:=	1
+$(eval $(call add_define,QTI_USE_NCC_QTIMER))
 
 QTI_WATCHDOG_ENABLE			:=	1
 QTI_WDOG_DEFS				:=	hawi

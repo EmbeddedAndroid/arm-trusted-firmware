@@ -18,6 +18,10 @@
 
 #define QTIMER_SEC_FRAME		2
 
+#ifndef QTI_QTIMER_NSAR
+#define QTI_QTIMER_NSAR			0x7F
+#endif
+
 static void *cp15_timer_isr(void *ctx)
 {
 	return ctx;
@@ -32,7 +36,7 @@ int qti_qtimer_platform_init(void)
 {
 	int ret;
 
-	mmio_write_32(QTI_QTIMER_BASE + SAR_FG0_OFFSET, 0x7F);
+	mmio_write_32(QTI_QTIMER_BASE + SAR_FG0_OFFSET, QTI_QTIMER_NSAR);
 
 	mmio_write_32(QTI_QTIMER_BASE + ACR_FG0_OFFSET(QTIMER_SEC_FRAME), 0x3F);
 	mmio_write_32(QTI_QTIMER_BASE + VOFF_FG0_LO_OFFSET(QTIMER_SEC_FRAME), 0x0);
