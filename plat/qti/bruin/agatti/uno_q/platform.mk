@@ -88,3 +88,5 @@ include drivers/qti/smem/smem.mk
 include drivers/qti/chipinfo/chipinfo.mk
 
 include drivers/qti/watchdog/watchdog.mk
+
+include plat/qti/common/qti_common.mk

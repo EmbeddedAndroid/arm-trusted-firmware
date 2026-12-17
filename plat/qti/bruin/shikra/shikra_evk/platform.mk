@@ -122,3 +122,5 @@ BL31_SOURCES	+=	drivers/qti/sec_core/sec_core.c				\
 			drivers/qti/qtimer/qtimer.c
 
 include drivers/qti/watchdog/watchdog.mk
+
+include plat/qti/common/qti_common.mk

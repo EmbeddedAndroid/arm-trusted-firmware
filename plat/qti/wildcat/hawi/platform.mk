@@ -142,3 +142,5 @@ QTI_PDC_IRQ_OWNER_BANKED		:=	1
 include drivers/qti/pdc/pdc.mk
 
 include $(PLAT_PATH)/common/qti_spmd.mk
+
+include plat/qti/common/qti_common.mk

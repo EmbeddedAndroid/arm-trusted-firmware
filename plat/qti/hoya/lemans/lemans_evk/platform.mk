@@ -152,3 +152,5 @@ endif
 include $(PLAT_PATH)/common/qti_spmd.mk
 
 include drivers/qti/watchdog/watchdog.mk
+
+include plat/qti/common/qti_common.mk
