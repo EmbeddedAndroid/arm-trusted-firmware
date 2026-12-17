@@ -131,3 +131,5 @@ BL31_SOURCES	+=	$(PLAT_PATH)/hoya/common/qtiseclib_pm.c			\
 LDFLAGS += -L $(dir $(QTISECLIB_PATH))
 LDLIBS += -l$(patsubst lib%.a,%,$(notdir $(QTISECLIB_PATH)))
 endif
+
+include plat/qti/common/qti_common.mk

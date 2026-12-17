@@ -83,3 +83,5 @@ BL31_SOURCES		+=	drivers/delay_timer/delay_timer.c			\
 
 include drivers/qti/smem/smem.mk
 include drivers/qti/chipinfo/chipinfo.mk
+
+include plat/qti/common/qti_common.mk

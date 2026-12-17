@@ -114,3 +114,5 @@ BL31_SOURCES	+=	drivers/qti/sec_core/sec_core.c				\
 			drivers/qti/accesscontrol/access_control_stub.c		\
 			drivers/qti/qtimer/qtimer.c				\
 			drivers/qti/watchdog/watchdog.c
+
+include plat/qti/common/qti_common.mk

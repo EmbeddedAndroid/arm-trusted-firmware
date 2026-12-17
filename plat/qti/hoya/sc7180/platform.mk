@@ -136,3 +136,5 @@ else
 # use library provided by QTISECLIB_PATH
 LDLIBS += $(QTISECLIB_PATH)
 endif
+
+include plat/qti/common/qti_common.mk
