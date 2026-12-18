@@ -80,8 +80,9 @@ void bl31_early_platform_setup(u_register_t from_bl2,
 
 	if (uart_base != 0U) {
 		qti_console_uart_register(&g_qti_console_uart, uart_base);
-		console_set_scope(&g_qti_console_uart, CONSOLE_FLAG_RUNTIME |
-				  CONSOLE_FLAG_BOOT | CONSOLE_FLAG_CRASH);
+		console_set_scope(&g_qti_console_uart,
+				  CONSOLE_FLAG_BOOT | CONSOLE_FLAG_CRASH |
+				  (QTI_RUNTIME_UART ? CONSOLE_FLAG_RUNTIME : 0U));
 	}
 
 #ifdef TFA_BL31_RING_LOG_BASE

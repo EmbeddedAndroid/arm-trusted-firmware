@@ -145,3 +145,5 @@ LDLIBS += -l$(patsubst lib%.a,%,$(notdir $(QTISECLIB_PATH)))
 endif
 
 include drivers/qti/watchdog/watchdog.mk
+
+include plat/qti/common/qti_common.mk

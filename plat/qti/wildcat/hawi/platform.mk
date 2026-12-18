@@ -127,3 +127,5 @@ QTI_PMIC_ARB_VERSION			:=	pmicarb8
 include drivers/qti/pmic/pmic.mk
 
 include $(PLAT_PATH)/common/qti_spmd.mk
+
+include plat/qti/common/qti_common.mk
