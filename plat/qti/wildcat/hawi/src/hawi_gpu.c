@@ -102,6 +102,11 @@ static const uint32_t gdpm_seq[GDPM_SEQ_OPCODES] = {
 #define QFPROM_V2_IDDQ_MX		0x221c2108U
 #define QFPROM_V1_IDDQ_GFX		0x221c20f4U
 #define QFPROM_V1_IDDQ_MULT		0x221c20e4U
+/* Maili (SM8950) keeps the GPU leakage in other fuse rows */
+#define QFPROM_MAILI_IDDQ_BASE		0x221c0000U
+#define QFPROM_MAILI_IDDQ_SIZE		0x1000U
+#define QFPROM_MAILI_IDDQ_GFX		0x221c0ee4U
+#define QFPROM_MAILI_IDDQ_MULT		0x221c0e94U
 #define GDPM_DEFAULT_IDDQ_CX		0xe3U
 #define GDPM_DEFAULT_IDDQ_MX		0x25U
 
@@ -184,6 +189,43 @@ static void gpu_gdpm_one(uintptr_t ctl, uintptr_t seq, uint32_t iddq)
 	}
 }
 
+/*
+ * On Maili only the CX droop monitor runs; the MX one only gets its leakage
+ * value, as the stock firmware leaves it.
+ */
+static void gpu_gdpm_init_maili(void)
+{
+	uint32_t gfx = 0U, mx = 0U, mult = 0U, iddq_cx, iddq_mx;
+
+	if (qti_mmap_add_dynamic_region(QFPROM_MAILI_IDDQ_BASE,
+					QFPROM_MAILI_IDDQ_SIZE,
+					MT_DEVICE | MT_RO | MT_SECURE) == 0) {
+		gfx = (mmio_read_32(QFPROM_MAILI_IDDQ_GFX) >> 16) & 0x7ffU;
+		mult = (mmio_read_32(QFPROM_MAILI_IDDQ_MULT) >> 17) & 0x7U;
+		(void)qti_mmap_remove_dynamic_region(QFPROM_MAILI_IDDQ_BASE,
+						     QFPROM_MAILI_IDDQ_SIZE);
+	}
+	if (qti_mmap_add_dynamic_region(QFPROM_GPU_IDDQ_BASE,
+					QFPROM_GPU_IDDQ_SIZE,
+					MT_DEVICE | MT_RO | MT_SECURE) == 0) {
+		mx = mmio_read_32(QFPROM_V2_IDDQ_MX) & 0x3ffU;
+		(void)qti_mmap_remove_dynamic_region(QFPROM_GPU_IDDQ_BASE,
+						     QFPROM_GPU_IDDQ_SIZE);
+	}
+
+	iddq_cx = gfx << mult;
+	iddq_mx = mx << mult;
+	if (iddq_cx == 0U) {
+		iddq_cx = GDPM_DEFAULT_IDDQ_CX;
+	}
+	if (iddq_mx == 0U) {
+		iddq_mx = GDPM_DEFAULT_IDDQ_MX;
+	}
+
+	gpu_gdpm_one(GDPM_CX_CTL, GDPM_CX_SEQ, iddq_cx);
+	mmio_write_32(GDPM_MX_SEQ + 0x40U, iddq_mx);
+}
+
 static void gpu_gdpm_init(void)
 {
 	uint32_t gfx, mx, mult, iddq_cx, iddq_mx;
@@ -230,7 +272,8 @@ static void gpu_always_en(void)
 	uint32_t pf = chipinfo_get_partial_features(CHIPINFO_PART_GPU);
 	uint32_t features = SW_FUSE_FEATURES;
 
-	if ((pf & GPU_PF_NO_MALU) != 0U) {
+	if (((pf & GPU_PF_NO_MALU) != 0U) ||
+	    (chipinfo_get_chip_family() == CHIPINFO_FAMILY_MAILI)) {
 		features = SW_FUSE_FEATURES_NO_MALU;
 	}
 
@@ -255,7 +298,11 @@ static void gpu_always_en(void)
 	mmio_setbits_32(GMU_CBCAST_DATA_EN, CBCAST_DATA_EN_VOLTAGE);
 
 	if (!gpu_gdpm_done) {
-		gpu_gdpm_init();
+		if (chipinfo_get_chip_family() == CHIPINFO_FAMILY_MAILI) {
+			gpu_gdpm_init_maili();
+		} else {
+			gpu_gdpm_init();
+		}
 		gpu_gdpm_done = true;
 	}
 }
