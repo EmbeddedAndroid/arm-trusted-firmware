@@ -86,7 +86,6 @@ BL31_SOURCES		+=	drivers/delay_timer/generic_delay_timer.c		\
 				$(PLAT_PATH)/common/src/qti_gic.c			\
 				$(PLAT_PATH)/common/src/qti_gicv3_platform.c		\
 				$(PLAT_PATH)/common/src/qti_interrupt_svc.c		\
-				$(PLAT_PATH)/common/src/qti_interrupt_svc_el3.c	\
 				$(PLAT_PATH)/common/src/qti_syscall.c			\
 				$(PLAT_PATH)/common/src/qti_sip_platform.c		\
 				$(PLAT_PATH)/common/src/qti_topology.c			\
@@ -130,3 +129,7 @@ BL31_SOURCES	+=	$(PLAT_PATH)/hoya/common/qtiseclib_pm.c			\
 LDFLAGS += -L $(dir $(QTISECLIB_PATH))
 LDLIBS += -l$(patsubst lib%.a,%,$(notdir $(QTISECLIB_PATH)))
 endif
+
+# FF-A: SPD=spmd with OP-TEE as the S-EL1 SPMC; otherwise the QTI EL3
+# interrupt handler.
+include $(PLAT_PATH)/common/qti_spmd.mk

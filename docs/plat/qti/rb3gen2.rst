@@ -37,6 +37,10 @@ Steps to build TF-A BL2 and FIP payload::
         $ ./tools/qti/generate_fip_elf.sh build/rb3gen2/release/fip.bin \
             0x9fc00000
 
+With ``SPD=spmd SPMD_SPM_AT_SEL2=0``, BL31 runs the SPMD with OP-TEE as the
+S-EL1 SPMC; the SPMC core manifest (``TOS_FW_CONFIG``) is loaded at
+``BL2_LIMIT``, in the PIMEM gap below BL31.
+
 BL31 runs the native PSCI, CPUCP, command DB, PDC, clock, access
 control, SMMU, sec_core, QTimer and watchdog drivers. Alternatively,
 ``QTISECLIB_PATH=<qtiseclib-path>`` links the QTISECLIB for Kodiak/SC7280,

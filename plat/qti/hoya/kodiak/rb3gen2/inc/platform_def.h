@@ -16,6 +16,13 @@
 #define BL2_SIZE			0x100000
 #define BL2_LIMIT			(BL2_BASE + BL2_SIZE)
 
+/*
+ * SPMC core manifest (SPD=spmd): the PIMEM gap between BL2 and BL31, which
+ * BL31 does not map, so the SPMD can.
+ */
+#define TOS_FW_CONFIG_BASE		BL2_LIMIT
+#define TOS_FW_CONFIG_SIZE		0x00002000
+
 #define BL31_BASE			0x1c200000
 #define BL31_SIZE			0x00100000
 #define BL31_LIMIT			(BL31_BASE + BL31_SIZE)
