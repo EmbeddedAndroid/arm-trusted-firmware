@@ -119,7 +119,6 @@ uint64_t prepare_warm_reset(uintptr_t lfa_ns_ep, uint64_t context_id, uint64_t c
 void __no_pauth lfa_warm_reset_entrypoint(void)
 {
 	static spinlock_t resetlock;
-	uint32_t counter_freq;
 	const psci_power_state_t state_info = { {ARM_LOCAL_STATE_OFF} };
 	lfa_mailbox_message_t mmesg;
 	unsigned int core_pos = plat_my_core_pos();
@@ -145,9 +144,7 @@ void __no_pauth lfa_warm_reset_entrypoint(void)
 	/* Init registers that never change for the lifetime of TF-A */
 	cm_manage_extensions_el3(core_pos);
 
-	/* Re-init the cntfrq_el0 register */
-	counter_freq = plat_get_syscnt_freq2();
-	write_cntfrq_el0(counter_freq);
+	cm_init_cntfrq();
 
 	memcpy(&mmesg, (void *)&lfa_mailbox[core_pos], sizeof(lfa_mailbox_message_t));
 

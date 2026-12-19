@@ -246,6 +246,11 @@ configurations.
 The per-cpu cached ID registers are initialized in ``psci_arch_setup()``
 via ``cm_init_percpu_once_regs()``.
 
+``CNTFRQ_EL0`` is owned by the context management library:
+``cm_init_cntfrq()`` programs it with ``plat_get_syscnt_freq2()``. BL31 and
+SP_MIN call it on cold boot after the platform setup, and the PSCI library
+calls it each time a CPU powers up and on an LFA warm reset.
+
 CPU Context and Memory allocation
 =================================
 

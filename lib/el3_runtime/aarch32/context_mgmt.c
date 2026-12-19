@@ -21,6 +21,7 @@
 #include <lib/extensions/sys_reg_trace.h>
 #include <lib/extensions/trf.h>
 #include <lib/utils.h>
+#include <plat/common/platform.h>
 
 /*******************************************************************************
  * Context management library initialisation routine. This library is used by
@@ -39,6 +40,19 @@ void cm_init(void)
 	 * that will be done when the BSS is zeroed out
 	 */
 }
+
+#ifdef IMAGE_BL32
+/*
+ * plat_get_syscnt_freq2() may read data written by other CPUs, so call this
+ * with the data cache on.
+ */
+void cm_init_cntfrq(void)
+{
+#if (ARM_ARCH_MAJOR > 7) || defined(ARMV7_SUPPORTS_GENERIC_TIMER)
+	write_cntfrq_el0(plat_get_syscnt_freq2());
+#endif
+}
+#endif /* IMAGE_BL32 */
 
 /*******************************************************************************
  * The following function initializes the cpu_context 'ctx' for

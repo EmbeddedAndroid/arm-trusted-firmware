@@ -302,8 +302,6 @@ suspend_exit:
  ******************************************************************************/
 void psci_cpu_suspend_to_powerdown_finish(unsigned int cpu_idx, unsigned int max_off_lvl, const psci_power_state_t *state_info, bool abandon)
 {
-	unsigned int counter_freq;
-
 	/* Ensure we have been woken up from a suspended state */
 	assert((psci_get_aff_info_state() == AFF_STATE_ON) &&
 		(is_local_state_off(
@@ -329,9 +327,7 @@ void psci_cpu_suspend_to_powerdown_finish(unsigned int cpu_idx, unsigned int max
 #endif /* USE_GIC_DRIVER */
 
 	if (!abandon) {
-		/* Re-init the cntfrq_el0 register */
-		counter_freq = plat_get_syscnt_freq2();
-		write_cntfrq_el0(counter_freq);
+		cm_init_cntfrq();
 	}
 
 	/*

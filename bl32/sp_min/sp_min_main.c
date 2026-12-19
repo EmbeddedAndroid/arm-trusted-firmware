@@ -197,6 +197,8 @@ void sp_min_main(void)
 	/* Perform the SP_MIN platform setup */
 	sp_min_platform_setup();
 
+	cm_init_cntfrq();
+
 	/* Initialize the runtime services e.g. psci */
 	INFO("SP_MIN: Initializing runtime services\n");
 	runtime_svc_init();

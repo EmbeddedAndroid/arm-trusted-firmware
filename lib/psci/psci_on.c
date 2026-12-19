@@ -176,6 +176,7 @@ void psci_cpu_on_finish(unsigned int cpu_idx, const psci_power_state_t *state_in
 	 * Arch. management: the data cache is already on, so set up the CPU
 	 * before any platform hook runs.
 	 */
+	cm_init_cntfrq();
 	psci_arch_setup();
 #endif
 
@@ -198,6 +199,7 @@ void psci_cpu_on_finish(unsigned int cpu_idx, const psci_power_state_t *state_in
 	 * pwr_domain_on_finish(), and this reads data other CPUs wrote through
 	 * their caches, so it goes after both the hook and the cache enable.
 	 */
+	cm_init_cntfrq();
 	psci_arch_setup();
 #endif
 

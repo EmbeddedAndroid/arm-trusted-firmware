@@ -165,6 +165,8 @@ void __no_pauth bl31_main(u_register_t arg0, u_register_t arg1, u_register_t arg
 	/* Initialise helper libraries */
 	bl31_lib_init();
 
+	cm_init_cntfrq();
+
 #if EL3_EXCEPTION_HANDLING
 	INFO("BL31: Initialising Exception Handling Framework\n");
 	ehf_init();

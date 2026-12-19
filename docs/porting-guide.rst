@@ -2982,11 +2982,13 @@ Function : plat_get_syscnt_freq2() [mandatory]
     Argument : void
     Return   : unsigned int
 
-This function is used by the architecture setup code to retrieve the counter
-frequency for the CPU's generic timer. This value will be programmed into the
-``CNTFRQ_EL0`` register. In Arm standard platforms, it returns the base frequency
-of the system counter, which is retrieved from the first entry in the frequency
-modes table.
+This function returns the counter frequency for the CPU's generic timer.
+``cm_init_cntfrq()`` programs it into ``CNTFRQ_EL0`` in BL31 and SP_MIN, on
+cold boot after ``bl31_platform_setup()`` or ``sp_min_platform_setup()`` and
+each time a CPU powers up, so the platform does not need to write
+``CNTFRQ_EL0`` itself in those images. In Arm standard platforms, it returns
+the base frequency of the system counter, which is retrieved from the first
+entry in the frequency modes table.
 
 Function : plat_is_valid_ns_address_range() [mandatory]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3529,6 +3531,8 @@ to succeed.
 If the Distributor, Redistributors or ITS have been powered off as part of a
 suspend, their context must be restored in this function in the reverse order
 to how they were saved during suspend sequence.
+
+``CNTFRQ_EL0`` is programmed after this handler returns.
 
 plat_psci_ops.system_off()
 ..........................

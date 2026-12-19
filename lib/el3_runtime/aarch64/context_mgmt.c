@@ -41,6 +41,7 @@
 #include <lib/extensions/trbe.h>
 #include <lib/extensions/trf.h>
 #include <lib/utils.h>
+#include <plat/common/platform.h>
 
 #if ENABLE_FEAT_TWED
 /* Make sure delay value fits within the range(0-15) */
@@ -961,6 +962,17 @@ void cm_init_percpu_once_regs(void)
 	}
 #endif /* IMAGE_BL31 */
 }
+
+#ifdef IMAGE_BL31
+/*
+ * plat_get_syscnt_freq2() may read data written by other CPUs, so call this
+ * with the data cache on.
+ */
+void cm_init_cntfrq(void)
+{
+	write_cntfrq_el0(plat_get_syscnt_freq2());
+}
+#endif /* IMAGE_BL31 */
 
 /*******************************************************************************
  * Enable architecture extensions on first entry to Non-secure world.

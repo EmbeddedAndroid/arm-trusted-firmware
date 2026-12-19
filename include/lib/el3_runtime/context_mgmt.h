@@ -22,6 +22,7 @@ struct entry_point_info;
  * Function & variable prototypes
  ******************************************************************************/
 void cm_init(void);
+void cm_init_cntfrq(void);
 void *cm_get_context_by_index(unsigned int cpu_idx,
 			      size_t security_state);
 void cm_set_context_by_index(unsigned int cpu_idx,
