@@ -35,6 +35,10 @@ Steps to build TF-A BL2 and FIP payload::
 	$ ./tools/qti/generate_fip_elf.sh build/monza/release/fip.bin \
 	    0xaf000000
 
+With ``SPD=spmd SPMD_SPM_AT_SEL2=0``, BL31 runs the SPMD with OP-TEE as the
+S-EL1 SPMC; the SPMC core manifest (``TOS_FW_CONFIG``) is loaded in the last
+8 KiB of the BL31 pIMEM window, which BL31 does not map.
+
 XBL authenticates the TZ image with the QTI authenticator even when secure
 boot is disabled, so ``bl2.elf`` must be signed as a TZ image with QTI
 signing, including the SW image version (SWIV) segment. An OEM test signature
