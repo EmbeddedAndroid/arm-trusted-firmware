@@ -37,6 +37,10 @@ TF-A::
 	$ ./tools/qti/generate_fip_elf.sh build/qcs615_ride/release/fip.bin \
 	    0x9fc00000
 
+With ``SPD=spmd SPMD_SPM_AT_SEL2=0``, BL31 runs the SPMD with OP-TEE as the
+S-EL1 SPMC; the SPMC core manifest (``TOS_FW_CONFIG``) is loaded in the last
+8 KiB of the BL31 pIMEM window, which BL31 does not map.
+
 How to sign
 -----------
 
