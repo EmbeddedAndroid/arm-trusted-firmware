@@ -141,7 +141,7 @@ void arm_configure_sys_timer(void)
 
 	/*
 	 * Initialize CNTFRQ register in CNTCTLBase frame. The CNTFRQ
-	 * system register initialized during psci_arch_setup() is different
+	 * system register initialized by cm_init_cntfrq() is different
 	 * from this and has to be updated independently.
 	 */
 	mmio_write_32(ARM_SYS_TIMCTL_BASE + CNTCTLBASE_CNTFRQ, freq_val);
