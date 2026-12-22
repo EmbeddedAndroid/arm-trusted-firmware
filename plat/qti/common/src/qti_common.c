@@ -34,8 +34,9 @@ const mmap_region_t plat_qti_mmap[] = {
 			MT_NS | MT_RO | MT_EXECUTE_NEVER),
 #endif
 #ifdef QTI_SMEM_BASE
+	/* Some partitions are closed to EL3: keep the CPU from speculating */
 	MAP_REGION_FLAT(QTI_SMEM_BASE, QTI_SMEM_SIZE,
-			MT_NON_CACHEABLE | MT_RW | MT_EXECUTE_NEVER),
+			MT_DEVICE | MT_RW | MT_EXECUTE_NEVER),
 #endif
 	{0}
 };
